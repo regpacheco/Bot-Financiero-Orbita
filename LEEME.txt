@@ -1,0 +1,21 @@
+Órbita para Mac
+
+1. Descomprime el ZIP.
+2. Abre «Abrir Orbita.command». El lanzador usa Xcode para compilar en modo Release,
+   genera Órbita.app y la abre. En un M5 Pro genera código nativo arm64.
+3. Para editar el proyecto, abre Package.swift en Xcode, selecciona el esquema
+   OrbitaMac y el destino My Mac.
+
+Si prefieres lanzar desde Terminal, escribe /bin/sh seguido de un espacio, arrastra
+«Abrir Orbita.command» a la ventana de Terminal y pulsa Enter.
+
+Órbita.app se genera en .build/OrbitaMac dentro de la carpeta del proyecto.
+El primer arranque usa los datos que se guarden en esa Mac. El historial y la
+cartera PAPER guardados en el iPad no se importan de manera automática.
+La conexión a MEXC conserva PAPER y Spot real como modos separados.
+
+Para consultar tu saldo e historial demo, abre Operaciones → Cartera PAPER →
+Ver saldo e historial de MEXC Demo e inicia sesión en la página oficial. Si
+la página solicita otro método de inicio de sesión, ábrela en el navegador.
+Esa vista muestra la cuenta demo de MEXC. El bot PAPER y sus registros siguen
+guardándose en Órbita. La vista no convierte ni envía órdenes del bot a MEXC.
