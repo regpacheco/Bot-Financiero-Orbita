@@ -31,6 +31,11 @@ struct AprendizajePorCotizacion {
         self.memoria = memoria.red.valida(entradas: 4) ? memoria : Memoria()
     }
 
+    func lectura(par: String) -> RedNeuronal.Lectura? {
+        guard let prediccion = anteriores[par]?.prediccion else { return nil }
+        return memoria.red.lectura(prediccion.entrada)
+    }
+
     mutating func registrar(_ precios: [String: Double], en fecha: Date) {
         if let ultimaMuestra {
             let demora = fecha.timeIntervalSince(ultimaMuestra)

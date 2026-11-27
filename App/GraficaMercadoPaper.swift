@@ -4,7 +4,7 @@ import SwiftUI
 struct GraficaMercadoPaper: View {
     let par: String
     let velas: [Vela]
-    let cartera: Cartera
+    let cartera: Cartera?
     let precioActual: Double?
     let fechaPrecio: Date?
     let fuente: String
@@ -21,6 +21,7 @@ struct GraficaMercadoPaper: View {
     }
 
     private var marcas: [Marca] {
+        guard let cartera else { return [] }
         let abiertas = cartera.posiciones + cartera.cerradas.compactMap(\.posicion)
         let compras = abiertas.filter { $0.par == par }.map {
             Marca(id: "compra-\($0.fecha.timeIntervalSince1970)", fecha: $0.fecha, precio: $0.entrada, compra: true)
@@ -39,8 +40,8 @@ struct GraficaMercadoPaper: View {
             guard let inicio else { return false }
             return marca.fecha >= inicio
         }
-        let posiciones = cartera.posiciones.filter { $0.par == par }
-        let cierres = cartera.cerradas.filter { $0.par == par }
+        let posiciones = cartera?.posiciones.filter { $0.par == par } ?? []
+        let cierres = cartera?.cerradas.filter { $0.par == par } ?? []
         let realizado = cierres.reduce(0.0) { $0 + $1.ganancia }
         VStack(alignment: .leading, spacing: 10) {
             HStack {
@@ -92,11 +93,12 @@ struct GraficaMercadoPaper: View {
                 .chartXSelection(value: $fechaSeleccionada)
                 .frame(height: 205)
                 .accessibilityLabel("Gráfica de precios diarios de \(par)")
-                HStack(spacing: 14) {
-                    Label("Cierre diario", systemImage: "chart.line.uptrend.xyaxis").foregroundStyle(color)
-                    Label("Compra PAPER", systemImage: "circle.fill").foregroundStyle(.green)
-                    Label("Venta PAPER", systemImage: "circle.fill").foregroundStyle(.orange)
-                }.font(.caption)
+                if cartera != nil {
+                    HStack(spacing: 14) {
+                        Label("Compra PAPER", systemImage: "circle.fill").foregroundStyle(.green)
+                        Label("Venta PAPER", systemImage: "circle.fill").foregroundStyle(.orange)
+                    }.font(.caption)
+                }
                 if let fechaSeleccionada,
                    let vela = seleccion.min(by: { abs(fecha($0).timeIntervalSince(fechaSeleccionada)) < abs(fecha($1).timeIntervalSince(fechaSeleccionada)) }) {
                     Text("\(fecha(vela).formatted(date: .abbreviated, time: .omitted)) · Apertura \(precio(vela.apertura)) · Cierre \(precio(vela.cierre))")
@@ -125,7 +127,9 @@ struct GraficaMercadoPaper: View {
                 .frame(height: 82)
                 .accessibilityLabel("Volumen diario de \(par)")
             }
-            LabeledContent("Pérdida o ganancia realizada PAPER", value: importePaper(realizado, signo: true))
+            if cartera != nil {
+                LabeledContent("Pérdida o ganancia realizada PAPER", value: importePaper(realizado, signo: true))
+            }
             if !posiciones.isEmpty {
                 let marcado = precioActual ?? seleccion.last?.cierre
                 LabeledContent("Pérdida o ganancia abierta PAPER",

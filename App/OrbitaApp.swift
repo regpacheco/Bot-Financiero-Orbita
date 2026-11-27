@@ -46,7 +46,7 @@ struct OrbitaApp: App {
 private enum Seccion: String, CaseIterable, Identifiable {
     case replay = "Replay"
     case bot = "Bot"
-    case radar = "Radar", mercado = "Mercado", resumen = "Resumen"
+    case radar = "Radar", mercado = "Mercado", resumen = "Laboratorio"
     case operaciones = "Operaciones", estrategia = "Estrategia", cerebro = "Cerebro"
     case auditoria = "Auditoría", sistema = "Sistema"
     var id: Self { self }
@@ -96,7 +96,6 @@ private struct Panel: View {
     @State private var cargando = false
     @State private var errores: [Incidente] = []
     @State private var consulta = ""
-    @State private var nodo = "modelo"
     @State private var detalle: Senal?
     @State private var detalleOperacion: Operacion?
     @State private var cartera = Cartera()
@@ -112,7 +111,6 @@ private struct Panel: View {
     @State private var mostrarMEXCDemo = false
     @State private var consultandoSaldoSpot = false
     @State private var errorSaldoSpot: String?
-    @State private var ganadoras = false
     @AppStorage("orbita.replay.paso") private var pasoReplay = 0
     @State private var operacionesPausadas = false
     @AppStorage("orbita.cartera.demo") private var demoGuardada = Data()
@@ -152,7 +150,7 @@ private struct Panel: View {
     }
 
     private let fondo = Color(red: 0.043, green: 0.056, blue: 0.081)
-    private let tarjeta = Color(red: 0.076, green: 0.095, blue: 0.13)
+    private let tarjeta = Color(red: 0.052, green: 0.071, blue: 0.092)
     private let acento = Color(red: 0.38, green: 0.79, blue: 1)
 
     var body: some View {
@@ -197,7 +195,7 @@ private struct Panel: View {
                 }
             }
         }
-        .background(LinearGradient(colors: [fondo, Color.indigo.opacity(0.14), fondo], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .background(LinearGradient(colors: [fondo, Color(red: 0.07, green: 0.12, blue: 0.16), fondo], startPoint: .topLeading, endPoint: .bottomTrailing))
         .tint(acento)
     }
 
@@ -341,67 +339,113 @@ private struct Panel: View {
         }
     }
 
+    @State private var parConsola = "BTCUSDT"
+    @State private var velasConsola = false
+
     private var panelBot: some View {
         let estado = cargando ? "Analizando" : (resultado == nil ? "En espera" : "Pronósticos listos")
-        return VStack(alignment: .leading, spacing: 18) {
-            HStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 16) {
+        let precio = mercadoConCotizaciones ? cotizaciones[parConsola] : nil
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("Consola de Órbita").font(.system(size: 34, weight: .semibold, design: .rounded))
                     Label(estado, systemImage: cargando ? "waveform" : "circle.fill")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(acento)
-                    Text("Centro del Bot")
-                        .font(.system(size: 43, weight: .semibold, design: .rounded))
-                        .lineLimit(2)
-                    Text("Red neuronal · Pronóstico diario")
-                        .foregroundStyle(.secondary)
-                    Text(fuente)
-                        .font(.callout.monospaced())
-                        .foregroundStyle(acento)
-                    HStack {
-                        Button("Explorar Radar", systemImage: "location.fill") { seccion = .radar }
-                            .buttonStyle(.borderedProminent)
-                        Button("Ver Cerebro") { seccion = .cerebro }
-                            .buttonStyle(.bordered)
-                    }
-                    .controlSize(.large)
+                        .foregroundStyle(.mint).font(.caption.monospaced())
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(27)
-                arteOrbital.frame(width: 310, height: 255)
-                    .accessibilityHidden(true)
+                Spacer()
+                Button("Cerebro", systemImage: "brain") { seccion = .cerebro }
+                Button("Radar", systemImage: "location") { seccion = .radar }
+                Button("PAPER", systemImage: "wallet.bifold") { seccion = .operaciones }
             }
-            .background {
-                RoundedRectangle(cornerRadius: 20).fill(
-                    LinearGradient(colors: [Color(red: 0.07, green: 0.09, blue: 0.18),
-                                            Color(red: 0.13, green: 0.12, blue: 0.29),
-                                            Color(red: 0.06, green: 0.14, blue: 0.24)],
-                                   startPoint: .leading, endPoint: .trailing)
-                )
+            HStack(alignment: .top, spacing: 10) {
+                bloque("Mercado · \(parConsola)") {
+                    HStack {
+                        Picker("Par", selection: $parConsola) {
+                            ForEach(Mercado.pares, id: \.self) { Text($0).tag($0) }
+                        }.frame(width: 170)
+                        Spacer()
+                        Picker("Gráfica de mercado", selection: $velasConsola) {
+                            Text("En vivo").tag(false)
+                            Text("Velas · 30 días").tag(true)
+                        }.labelsHidden().pickerStyle(.segmented).frame(width: 195)
+                    }
+                    if velasConsola {
+                        velasDiariasConsola
+                    } else {
+                        MonitorCotizacionesPaper(par: parConsola, muestras: muestrasCotizacionesPaper,
+                                                  cotizacionActual: precio, posicion: nil, color: .mint,
+                                                  alturaGrafica: 235)
+                    }
+                }.frame(maxWidth: .infinity)
+                VStack(alignment: .leading, spacing: 10) {
+                    bloque("Decisión PAPER · \(parConsola)") {
+                        if let decision = decisionesMercadoPaper().first(where: { $0.par == parConsola }) {
+                            Text(decision.accion.rawValue).font(.headline.monospaced())
+                                .foregroundStyle(decision.accion == .comprar ? Color.mint : decision.accion == .vender ? .orange : .secondary)
+                            Text(decision.motivo).font(.caption).foregroundStyle(.secondary)
+                        } else {
+                            Text("Esperando pronóstico vigente y cotización de MEXC.")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        LabeledContent("Umbral de entrada", value: porcentaje(umbralAplicado, signo: false))
+                            .font(.caption.monospaced())
+                    }
+                    bloque("Señales destacadas") {
+                        let filas = Array((resultado?.senales ?? []).prefix(4))
+                        if filas.isEmpty {
+                            Text("Esperando el primer análisis.").foregroundStyle(.secondary)
+                        }
+                        ForEach(filas) { senal in
+                            Button { detalle = senal } label: {
+                                HStack {
+                                    Text(senal.par).font(.callout.monospaced().weight(.semibold))
+                                    Spacer()
+                                    Text(porcentaje(senal.pronostico))
+                                        .monospacedDigit().foregroundStyle(senal.pronostico >= 0 ? Color.green : Color.red)
+                                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+                                }
+                                .padding(.vertical, 4)
+                                .contentShape(Rectangle())
+                            }.buttonStyle(.plain)
+                        }
+                    }
+
+                    bloque("Cartera PAPER") {
+                        LabeledContent("Posiciones abiertas", value: String(cartera.posiciones.count))
+                        LabeledContent("Saldo disponible", value: importePaper(cartera.saldo))
+                        LabeledContent("PnL realizado", value: importePaper(cartera.cerradas.reduce(0) { $0 + $1.ganancia }, signo: true))
+                        Text(estadoPaper).font(.caption).foregroundStyle(.secondary)
+                    }
+                    etapaBot("Pruebas históricas", detalle: "Operaciones de la simulación",
+                             valor: String(resultado?.operaciones ?? 0),
+                             icono: "chart.line.uptrend.xyaxis", color: acento, destino: .resumen)
+                }.frame(width: 246)
             }
-            .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(acento.opacity(0.23)))
+            bloque("Mapa de señales") {
+                MapaSenalesOrbita(senales: resultado?.senales ?? [])
+                Button("Abrir Cerebro", systemImage: "brain") { seccion = .cerebro }
+            }
+            bloque("Bitácora de cotizaciones") {
+                let muestras = muestrasCotizacionesPaper.suffix(5).reversed()
+                if muestras.isEmpty {
+                    Text("Esperando muestras de MEXC Spot.").foregroundStyle(.secondary)
+                }
+                ForEach(Array(muestras)) { muestra in
+                    HStack {
+                        Text(muestra.fecha.formatted(date: .omitted, time: .standard)).foregroundStyle(.secondary)
+                        Text("MEXC Spot").foregroundStyle(.mint)
+                        Text("\(muestra.precios.count) pares")
+                        Spacer()
+                        if let valor = muestra.precios[parConsola] {
+                            Text(parConsola + "  " + precioTexto(valor))
+                        }
+                    }.padding(.vertical, 2)
+                    Divider()
+                }
+            }.font(.caption.monospaced())
 
             indicadores
-
-            HStack(alignment: .top, spacing: 14) {
-                bloque("Señales destacadas") {
-                    let filas = Array((resultado?.senales ?? []).prefix(4))
-                    if filas.isEmpty {
-                        Text("Esperando el primer análisis.").foregroundStyle(.secondary)
-                    }
-                    ForEach(filas) { senal in
-                        Button { detalle = senal } label: {
-                            HStack {
-                                Text(senal.par).font(.callout.monospaced().weight(.semibold))
-                                Spacer()
-                                Text(porcentaje(senal.pronostico))
-                                    .monospacedDigit().foregroundStyle(senal.pronostico >= 0 ? Color.green : Color.red)
-                                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
-                            }
-                            .padding(.vertical, 4)
-                            .contentShape(Rectangle())
-                        }.buttonStyle(.plain)
-                    }
-                }
+            VStack(alignment: .leading) {
                 bloque("Actividad del Bot") {
                     LabeledContent("Último análisis", value: ultimoCiclo?.formatted(date: .omitted, time: .shortened) ?? "—")
                     LabeledContent("Última cotización", value: fechaCotizacion?.formatted(date: .omitted, time: .standard) ?? "—")
@@ -456,38 +500,69 @@ private struct Panel: View {
         }
     }
 
-    private var arteOrbital: some View {
-        ZStack {
-            RadialGradient(colors: [.indigo.opacity(0.87), .cyan.opacity(0.09), .clear],
-                           center: .center, startRadius: 8, endRadius: 150)
-            Canvas { contexto, medidas in
-                for i in 0..<82 {
-                    let x = Double((i * 157 + 13) % 317) / 317 * medidas.width
-                    let y = Double((i * i * 27 + 7) % 233) / 233 * medidas.height
-                    let radio = i.isMultiple(of: 11) ? 2.6 : 1.2
-                    contexto.fill(Path(ellipseIn: CGRect(x: x, y: y, width: radio, height: radio)),
-                                  with: .color(.white.opacity(i.isMultiple(of: 11) ? 0.74 : 0.24)))
+    private var velasDiariasConsola: some View {
+        let velas = Array((historialVelas[parConsola] ?? []).suffix(30))
+        let posicion = cartera.posiciones.first { $0.par == parConsola }
+        return VStack(alignment: .leading, spacing: 8) {
+            Text(fuente + " · Velas diarias cerradas").font(.caption.monospaced()).foregroundStyle(.secondary)
+            if velas.isEmpty {
+                Text("Historial diario pendiente para este par.").foregroundStyle(.secondary)
+            } else {
+                Chart {
+                    ForEach(velas, id: \.inicio) { vela in
+                    let dia = Date(timeIntervalSince1970: Double(vela.inicio) / 1000)
+                    let color: Color = vela.cierre >= vela.apertura ? .mint : .pink
+                    RuleMark(x: .value("Día", dia), yStart: .value("Mínimo", vela.minimo ?? min(vela.apertura, vela.cierre)),
+                             yEnd: .value("Máximo", vela.maximo ?? max(vela.apertura, vela.cierre))).foregroundStyle(color)
+                    BarMark(x: .value("Día", dia), yStart: .value("Cuerpo inferior", min(vela.apertura, vela.cierre)),
+                            yEnd: .value("Cuerpo superior", max(vela.apertura, vela.cierre)), width: .fixed(6)).foregroundStyle(color)
+                    }
+                    if let posicion {
+                        RuleMark(y: .value("Entrada PAPER", posicion.entrada))
+                            .foregroundStyle(acento).lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                        RuleMark(y: .value("Stop loss", posicion.plan.stopLoss))
+                            .foregroundStyle(Color.pink).lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                        RuleMark(y: .value("Take profit", posicion.plan.takeProfit))
+                            .foregroundStyle(Color.mint).lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                    }
                 }
+                .chartYScale(domain: .automatic(includesZero: false))
+                .frame(height: 175)
+                .accessibilityLabel("Velas diarias de \(parConsola)")
+                if let posicion {
+                    HStack(spacing: 14) {
+                        Text("Entrada " + precioTexto(posicion.entrada)).foregroundStyle(acento)
+                        Text("Stop " + precioTexto(posicion.plan.stopLoss)).foregroundStyle(.pink)
+                        Text("Objetivo " + precioTexto(posicion.plan.takeProfit)).foregroundStyle(.mint)
+                    }.font(.caption2.monospaced())
+                }
+                Text("Volumen diario").font(.caption.monospaced()).foregroundStyle(.secondary)
+                Chart(velas, id: \.inicio) { vela in
+                    BarMark(x: .value("Día", Date(timeIntervalSince1970: Double(vela.inicio) / 1000)),
+                            y: .value("Volumen", vela.volumen))
+                        .foregroundStyle(acento.opacity(0.65))
+                }
+                .chartXAxis(.hidden)
+                .frame(height: 48)
+                .accessibilityLabel("Volumen diario de \(parConsola)")
             }
-            ForEach(0..<4, id: \.self) { indice in
-                Ellipse()
-                    .strokeBorder(LinearGradient(colors: [.clear, acento.opacity(0.7), .purple.opacity(0.65), .clear],
-                                                 startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
-                    .frame(width: 150 + CGFloat(indice * 31), height: 80 + CGFloat(indice * 21))
-                    .rotationEffect(.degrees(-23))
-            }
-            Circle()
-                .fill(RadialGradient(colors: [.white, acento, .indigo], center: .topLeading, startRadius: 6, endRadius: 78))
-                .frame(width: 76, height: 76)
-                .shadow(color: acento.opacity(0.75), radius: 28)
-            Image(systemName: "brain.head.profile")
-                .font(.system(size: 31, weight: .medium))
-                .foregroundStyle(Color(red: 0.11, green: 0.13, blue: 0.34))
-            Circle().fill(acento).frame(width: 7, height: 7)
-                .shadow(color: acento, radius: 8).offset(x: 91, y: -26)
-            Circle().fill(.purple).frame(width: 6, height: 6)
-                .shadow(color: .purple, radius: 8).offset(x: -101, y: 24)
         }
+    }
+
+    private func etapaBot(_ nombre: String, detalle: String, valor: String,
+                          icono: String, color: Color, destino: Seccion) -> some View {
+        Button { seccion = destino } label: {
+            VStack(alignment: .leading, spacing: 7) {
+                Label(nombre, systemImage: icono).font(.headline).foregroundStyle(color)
+                Text(detalle).font(.caption).foregroundStyle(.secondary)
+                Text(valor).font(.caption.monospaced()).foregroundStyle(.primary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(12)
+            .background(color.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+            .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(color.opacity(0.24)) }
+            .contentShape(Rectangle())
+        }.buttonStyle(.plain)
     }
 
     private var cabecera: some View {
@@ -498,13 +573,16 @@ private struct Panel: View {
             insignia("PAPER", color: acento)
             Spacer()
             if cargando { ProgressView().controlSize(.small) }
-            Text(fuente).foregroundStyle(.secondary)
+            Label(fuente, systemImage: "circle.fill")
+                .font(.caption.monospaced())
+                .foregroundStyle(fuente == "MEXC Spot" ? Color.mint : Color.secondary)
             Button("Bot", systemImage: "brain.head.profile") { seccion = .bot }
                 .buttonStyle(.borderedProminent)
             Button(cuenta == nil ? "Conectar MEXC" : "Cuenta MEXC", systemImage: "person.crop.circle") { conectar = true }.disabled(enviando)
 
         }
-        .padding(18)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 13)
         .background(tarjeta)
     }
 
@@ -518,7 +596,12 @@ private struct Panel: View {
                     Label(item.rawValue, systemImage: item.icono)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(10)
-                        .background(seccion == item ? acento.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 7))
+                        .background(seccion == item ? acento.opacity(0.11) : .clear, in: RoundedRectangle(cornerRadius: 7))
+                        .overlay(alignment: .leading) {
+                            if seccion == item {
+                                Capsule().fill(acento).frame(width: 2, height: 19).accessibilityHidden(true)
+                            }
+                        }
                         .foregroundStyle(seccion == item ? acento : .primary)
                         .contentShape(Rectangle())
                 }
@@ -582,37 +665,19 @@ private struct Panel: View {
         case .mercado:
             pantallaMercado
         case .resumen:
-            indicadores
-            if let simulacion = resultado?.simulacionPaper {
-                bloque("Simulación de la estrategia PAPER") {
-                    resumenSimulacionPaper(simulacion)
+            if let resultado {
+                LaboratorioBacktestOrbita(resultado: resultado, fuente: fuente) { operacion in
+                    detalleOperacion = operacion
                 }
-            }
-            bloque("Simulación de compra y venta en el mismo día") {
-                LabeledContent("Capital inicial", value: dinero(Modelo.capitalInicial))
-                LabeledContent("Capital final", value: resultado.map { dinero($0.capitalFinal) } ?? "—")
-                LabeledContent("Compras y ventas completadas", value: resultado.map { String($0.operaciones) } ?? "—")
-                if let resultado {
-                    let ganadoras = resultado.historial.filter { $0.neto > 0 }.count
-                    LabeledContent("Rendimiento neto", value: porcentaje(resultado.capitalFinal / Modelo.capitalInicial - 1))
-                    LabeledContent("Operaciones rentables", value: "\(ganadoras) de \(resultado.operaciones)")
-                    LabeledContent("Máxima caída", value: porcentaje(maximaCaida(resultado.curva), signo: false))
-                    LabeledContent("Última vela UTC", value: String(resultado.fecha.ISO8601Format().prefix(10)))
-                }
-                if let curva = resultado?.curva {
-                    Chart(curva) { punto in
-                        LineMark(x: .value("Fecha", punto.fecha), y: .value("Capital", punto.saldo))
-                            .foregroundStyle(acento)
+                bloque("Evaluación de la estrategia PAPER") {
+                    DisclosureGroup("Ver métricas, referencias y calibración") {
+                        resumenSimulacionPaper(resultado.simulacionPaper)
                     }
-                    .chartYScale(domain: .automatic(includesZero: false))
-                    .frame(height: 210)
                 }
-            }
-            if resultado != nil {
-                bloque("Historial de la simulación intradía") {
-                    DisclosureGroup("Ver operaciones simuladas") {
-                        historialBacktest
-                    }
+            } else {
+                bloque("Laboratorio de pruebas") {
+                    Text("Esperando el primer análisis histórico.").foregroundStyle(.secondary)
+                    if cargando { ProgressView().controlSize(.small) }
                 }
             }
         case .operaciones:
@@ -642,7 +707,7 @@ private struct Panel: View {
                     .foregroundStyle(.secondary)
             }
         case .cerebro:
-            cerebroEspacial
+            cerebro
         case .sistema:
             bloque("Conexión") {
                 LabeledContent("Modo", value: "PAPER local")
@@ -723,21 +788,6 @@ private struct Panel: View {
             .chartXScale(domain: 0...1).chartYScale(domain: 0...1).frame(height: 140)
             Text("Probabilidad de superar el umbral. Ajustada solo en validación y medida en prueba.")
                 .font(.caption).foregroundStyle(.secondary)
-        }
-    }
-
-    private var historialBacktest: some View {
-        bloque("Operaciones del backtest") {
-            TextField("Buscar par", text: $consulta).textFieldStyle(.roundedBorder)
-            Toggle("Solo rentables", isOn: $ganadoras)
-            LazyVStack(spacing: 9) {
-                ForEach(resultado?.historial.filter { (!ganadoras || $0.neto > 0) && (consulta.isEmpty || $0.par.localizedCaseInsensitiveContains(consulta)) } ?? []) { operacion in
-                    Button { detalleOperacion = operacion } label: {
-                        LabeledContent("\(fecha(operacion.fecha)) · \(operacion.par)", value: porcentaje(operacion.neto))
-                    }.buttonStyle(.plain)
-                    Divider()
-                }
-            }
         }
     }
 
@@ -868,6 +918,7 @@ private struct Panel: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
         .background(tarjeta, in: RoundedRectangle(cornerRadius: 10))
+        .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(.white.opacity(0.075)) }
     }
 
     private func insignia(_ texto: String, color: Color) -> some View {
@@ -1206,6 +1257,8 @@ private struct Panel: View {
         return Date().timeIntervalSince(fechaCotizacion) < 5
     }
 
+    @State private var parGraficaMercado = "BTCUSDT"
+
     private var pantallaMercado: some View {
         let enVivo = mercadoConCotizaciones
         let senales = resultado?.senales ?? []
@@ -1219,6 +1272,7 @@ private struct Panel: View {
             return (senal, cambio)
         }
         return VStack(alignment: .leading, spacing: 16) {
+            graficasMercado(enVivo: enVivo)
             HStack(alignment: .top) {
                 destacadosMercado(suben: true, cambios: cambios)
                 destacadosMercado(suben: false, cambios: cambios)
@@ -1261,6 +1315,24 @@ private struct Panel: View {
                     Divider()
                 }
             }
+        }
+    }
+
+    private func graficasMercado(enVivo: Bool) -> some View {
+        let par = parGraficaMercado
+        let precio = enVivo ? cotizaciones[par] : nil
+        return bloque("Gráficas de criptomonedas") {
+            Picker("Par", selection: $parGraficaMercado) {
+                ForEach(Mercado.pares, id: \.self) { par in
+                    Text(par).tag(par)
+                }
+            }.frame(maxWidth: 280, alignment: .leading)
+            MonitorCotizacionesPaper(par: par, muestras: muestrasCotizacionesPaper,
+                                     cotizacionActual: precio, posicion: nil, color: acento)
+            Divider()
+            GraficaMercadoPaper(par: par, velas: historialVelas[par] ?? [], cartera: nil,
+                                precioActual: nil, fechaPrecio: nil, fuente: fuente, color: acento)
+                .id(par)
         }
     }
 
@@ -1722,104 +1794,54 @@ private struct Panel: View {
         }
     }
 
-    private var cerebroEspacial: some View {
-        let nodos = [
-            Estrella(id: "dia", nombre: "20 REZAGOS", x: 0.18, y: 0.23, color: .cyan),
-            Estrella(id: "semana", nombre: "SMA 20", x: 0.13, y: 0.50, color: .blue),
-            Estrella(id: "volumen", nombre: "VOLATILIDAD", x: 0.20, y: 0.77, color: .teal),
-            Estrella(id: "modelo", nombre: "RED NEURONAL", x: 0.31, y: 0.49, color: .purple),
-            Estrella(id: "salida", nombre: "PRONÓSTICO", x: 0.83, y: 0.32, color: .cyan),
-            Estrella(id: "riesgo", nombre: "RIESGO", x: 0.84, y: 0.69, color: .orange)
-        ]
-        let red = revision.aprendizaje?.red ?? resultado?.aprendizaje.red
-        let cantidad = red?.neuronas ?? RedNeuronal.neuronasIniciales
-        let nuevas = revision.aprendizaje == nil ? (resultado?.neuronasAgregadas ?? 0) : revision.neuronasAgregadas
-        let ramitas: [Estrella] = (0..<cantidad).map { indice in
-            let peso = red?.pesoSalida(neurona: indice) ?? 0
-            let reciente = indice >= cantidad - nuevas
-            let color: Color = reciente ? .yellow : (peso >= 0 ? .mint : .pink)
-            return Estrella(id: "neurona-\(indice)", nombre: "Neurona \(indice + 1)",
-                            x: 0.44 + Double(indice % 3) * 0.135,
-                            y: 0.15 + Double(indice / 3) * 0.10,
-                            color: color)
+    private func lecturaCerebro(_ par: String) -> RedNeuronal.Lectura? {
+        guard let modelo = revision.aprendizaje ?? resultado?.aprendizaje,
+              let serie = historialVelas[par], serie.count > 20,
+              modelo.medias.count == 22, modelo.escalas.count == 22 else { return nil }
+        let datos = Modelo.rasgos(serie, indice: serie.count - 1)
+        let entradas = [1.0] + datos.indices.map {
+            min(8, max(-8, (datos[$0] - modelo.medias[$0]) / modelo.escalas[$0]))
         }
-        let textos: [String: (titulo: String, descripcion: String)] = [
-            "dia": ("20 rendimientos diarios", "Usa los últimos 20 cambios de cierre a cierre."),
-            "semana": ("Distancia a SMA 20", "Divide el último cierre entre su media móvil de 20 cierres y resta uno."),
-            "volumen": ("Volatilidad de 20 días", "Desviación estándar muestral de los últimos 20 rendimientos diarios."),
-            "modelo": ("Red neuronal MLP", "La red normaliza 22 variables y aprende con Swish, salida lineal, Adam, MSE y regularización L2. Si el error de validación se estanca, baja la tasa de aprendizaje. Puede sumar dos neuronas si mejoran la validación frente a seguir entrenando con el mismo ancho."),
-            "salida": ("Pronóstico diario", "Estima el rendimiento del último cierre al cierre de la próxima vela."),
-            "riesgo": ("Control de riesgo", "Aplica el umbral y ordena las señales hasta completar el cupo de posiciones.")
-        ]
-        let info = textos[nodo] ?? (titulo: "Cerebro", descripcion: "")
-        var enlaces: [(String, String)] = [
-            ("dia", "modelo"), ("semana", "modelo"), ("volumen", "modelo"), ("salida", "riesgo")
-        ]
-        for estrella in ramitas {
-            enlaces.append(("modelo", estrella.id))
-            enlaces.append((estrella.id, "salida"))
-        }
-        let ramita = ramitas.firstIndex { $0.id == nodo }
-        return VStack(alignment: .leading, spacing: 16) {
-            Constelacion(estrellas: nodos + ramitas, enlaces: enlaces, seleccion: $nodo)
-                .frame(height: 440)
-            aprendizajeCotizaciones
-            aprendizajeNeuronal
-            bloque("Aprendizaje de pronósticos resueltos") {
-                LabeledContent("Pronósticos evaluados · últimos 45 días", value: String(revision.evaluados))
-                if let error = revision.errorMedio {
-                    LabeledContent("Error absoluto medio", value: porcentaje(error, signo: false))
-                }
-                if let aprendido = revision.aprendizaje {
-                    LabeledContent("Neuronas que generan las señales", value: String(aprendido.red.neuronas))
-                    LabeledContent("Sesiones con resultados observados", value: String(aprendido.sesiones))
-                    GraficaValidacion(perdidas: revision.perdida, mejorEpoca: revision.epoca, color: acento)
-                } else {
-                    Text("La red empieza a entrenar con sus propios pronósticos tras reunir siete jornadas resueltas.")
-                        .foregroundStyle(.secondary)
-                }
-            }
-            bloque(ramita.map { ramitas[$0].nombre } ?? info.titulo) {
-                if let ramita {
-                    if let red {
-                        LabeledContent("Peso hacia la salida", value: red.pesoSalida(neurona: ramita).formatted(.number.precision(.fractionLength(5))))
-                    } else {
-                        Text("El peso aparecerá tras el primer entrenamiento.").foregroundStyle(.secondary)
-                    }
-                } else {
-                    Text(info.descripcion).foregroundStyle(.secondary)
-                }
-                if nodo == "modelo" {
-                    metricasCerebro
-                }
-                if nodo == "riesgo" {
-                    Button("Ajustar en Estrategia") { seccion = .estrategia }
-                }
+        return modelo.red.lectura(entradas)
+    }
+
+    @State private var verIris = false
+
+    private var cerebro: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Picker("Vista de Cerebro", selection: $verIris) {
+                Text("Red de mercado").tag(false)
+                Text("Laboratorio Iris").tag(true)
+            }.pickerStyle(.segmented).frame(width: 300)
+            if verIris {
+                LaboratorioIris()
+            } else {
+                cerebroTodosLosPares
             }
         }
     }
 
-    private var metricasCerebro: some View {
-        let indicadores: [(titulo: String, valor: Double?)] = [
-            ("Acierto del modelo al clasificar el umbral", resultado?.precision),
-            ("Acierto de clase base", resultado?.referencia),
-            ("RMSE de la red · TE", resultado?.rmse),
-            ("RMSE de regresión lineal · TE", resultado?.rmseLineal),
-            ("RMSE de la red · VA", resultado?.rmseValidacion),
-            ("RMSE de pronosticar 0 %", resultado?.rmseCero),
-            ("MAE del pronóstico", resultado?.mae)
-        ]
-        let particiones: [String] = resultado?.particiones ?? []
-        return VStack(alignment: .leading, spacing: 8) {
-            LabeledContent("Arquitectura del backtest", value: "22 → \(resultado?.aprendizaje.red.neuronas ?? RedNeuronal.neuronasIniciales) (Swish) → 1 lineal")
-            LabeledContent("Mejor época", value: resultado.map { String($0.epoca) } ?? "—")
-            ForEach(indicadores.indices, id: \.self) { indice in
-                let indicador = indicadores[indice]
-                let valor = indicador.valor.map { porcentaje($0, signo: false) } ?? "—"
-                LabeledContent(indicador.titulo, value: valor)
-            }
-            ForEach(particiones, id: \.self) { particion in
-                Text(particion).foregroundStyle(.secondary)
+    private var cerebroTodosLosPares: some View {
+        let decisiones = Dictionary(uniqueKeysWithValues: decisionesMercadoPaper().map { ($0.par, $0) })
+        let senales = Dictionary(uniqueKeysWithValues: (resultado?.senales ?? []).map { ($0.par, $0.pronostico) })
+        let enVivo = mercadoConCotizaciones
+        let filas = Mercado.pares.map { par in
+            RedMercadoCompleta.Fila(par: par, precio: enVivo ? cotizaciones[par] : nil,
+                                    diaria: lecturaCerebro(par),
+                                    rapida: enVivo ? aprendizajeRapido?.lectura(par: par) : nil,
+                                    pronostico: senales[par], decision: decisiones[par])
+        }
+        return RedMercadoCompleta(filas: filas, fuente: fuente, fecha: enVivo ? fechaCotizacion : nil,
+                                  aprendizaje: AnyView(aprendizajeCerebro))
+    }
+
+    private var aprendizajeCerebro: some View {
+        bloque("Machine learning") {
+            Text("La red diaria aprende con velas históricas y se evalúa con datos de validación. La red por cotización aprende con los cambios de precio que recibe de MEXC.")
+                .font(.callout).foregroundStyle(.secondary)
+            HStack(alignment: .top, spacing: 18) {
+                aprendizajeNeuronal.frame(maxWidth: .infinity, alignment: .topLeading)
+                aprendizajeCotizaciones.frame(maxWidth: .infinity, alignment: .topLeading)
             }
         }
     }

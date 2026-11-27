@@ -4,7 +4,7 @@ App de macOS para observar MEXC Spot y probar una estrategia de cripto con saldo
 
 ## Versión y avances
 
-Versión de entrega **v1.0.0**. La primera base con evidencia del proyecto está en el commit `c425e73`. Los hitos de esa base se agrupan por capacidad porque el historial anterior a ese commit no está disponible en Git.
+Versión de entrega **v1.1.0**. La primera base con evidencia del proyecto está en el commit `c425e73`. Los hitos de esa base se agrupan por capacidad porque el historial anterior a ese commit no está disponible en Git.
 
 | Hito | Avance |
 | --- | --- |
@@ -13,18 +13,21 @@ Versión de entrega **v1.0.0**. La primera base con evidencia del proyecto está
 | Modelo y riesgo | Votos de cuatro agentes, calibración, ATR, Kelly, límites y veto determinista |
 | Integración | Puente local HTTP, libro Spot, auditoría SQLite y alertas SMS opcionales |
 | v1.0.0 | Entrega ejecutiva, demo trazada, reserva prospectiva sellada y repositorio Git portable |
+| v1.1.0 | Consola con cotizaciones, velas, volumen y niveles PAPER, Laboratorio con filtros por jornada, y Cerebro con todos los pares y un laboratorio Iris independiente |
 
 ## Recorrido de evaluación
 
 1. **Mercado** muestra precios reales de MEXC Spot, hora de consulta, variación y gráficos. La cotización puede permanecer igual entre consultas.
 2. **Bot** muestra la fuente del modelo, la señal y el motivo cuando una regla veta una entrada. Espera a que el encabezado muestre **MEXC Spot** tras iniciar.
-3. **Operaciones → Cartera PAPER** muestra compras y ventas simuladas, cantidades, saldo, resultado abierto y resultado realizado. **Resumen** separa métricas del backtest.
+3. **Operaciones → Cartera PAPER** muestra compras y ventas simuladas, cantidades, saldo, resultado abierto y resultado realizado. **Laboratorio** muestra el backtest, su curva de capital, la caída máxima y el historial filtrable por fecha UTC, par y resultado.
 4. **Seguimiento del puente** muestra la cartera virtual de Python. Su efectivo e historial son independientes de la cartera Swift.
 5. En el [registro de la demo](evidencia/demo-paper-10-min.json), la compra de BTCUSDT fue de **24.9750 USDT** antes de comisión y la venta de **24.9546 USDT**. Las comisiones sumaron **0.0499 USDT**, el **PnL realizado fue −0.0704 USDT** y el saldo final **9,999.9296 USDT**, con cero posiciones. Son resultados simulados con señales de prueba y cotizaciones públicas.
 
+[Presentación ejecutiva](https://chatgpt.com/space/page_7fa86603b9d48191bfd03d4ab6133fde)
+
 ## Código y reproducción
 
-El repositorio se puede entregar como bundle Git. Con el archivo de entrega, `git clone Orbita-v1.0.0.bundle Orbita` recupera el historial y `git checkout v1.0.0` selecciona la versión evaluada. El bundle excluye las bases locales, configuraciones privadas, tokens y compilaciones.
+El repositorio se puede entregar como bundle Git. Con el archivo de entrega, `git clone Orbita-v1.1.0.bundle Orbita` recupera el historial y `git checkout v1.1.0` selecciona la versión actual de entrega. El bundle excluye las bases locales, configuraciones privadas, tokens y compilaciones.
 
 | Ruta | Contenido |
 | --- | --- |
@@ -82,7 +85,7 @@ La tesis es que los rezagos de retorno, la distancia a SMA20 y la volatilidad pu
 
 El modelo es una red de regresión con capa Swish. Se comparan RMSE frente a retorno cero y regresión lineal. Los rasgos y su normalización se calculan con datos pasados dentro del corte temporal. La calibración sigmoide se ajusta en validación y reporta Brier y frecuencia observada en prueba. Hay una purga de dos jornadas entre cortes. El reporte admite un walk-forward exploratorio con tres ventanas expansivas y pruebas disjuntas. El periodo final prospectivo está reservado y el modelo quedó congelado.
 
-En **Resumen** se pueden consultar acierto con Wilson, expectativa, profit factor, caída máxima, Sharpe anualizado y comparaciones con comprar y mantener, selección aleatoria determinista y SMA20. Las referencias son exploratorias. La comparabilidad no cubre diferencias de rotación y exposición.
+En **Laboratorio → Evaluación de la estrategia PAPER** se pueden consultar acierto con Wilson, expectativa, profit factor, caída máxima, Sharpe anualizado y comparaciones con comprar y mantener, selección aleatoria determinista y SMA20. Las referencias son exploratorias. La comparabilidad no cubre diferencias de rotación y exposición.
 
 ### Medición de referencia con velas públicas
 
@@ -92,13 +95,15 @@ Cuatro agentes producen votos de retorno: red neuronal, analista lineal, SMA20 y
 
 ## Prueba prospectiva sellada
 
-El [modelo congelado](evidencia/modelo-paper-congelado.json), su [SHA-256](evidencia/modelo-paper-congelado.json.sha256) y el [manifiesto del código](evidencia/codigo-congelado.sha256) fijan red, escala, analista lineal, calibración, pesos, universo y reglas. Se reservan las velas diarias UTC del 26 de noviembre al 9 de diciembre de 2026. La última cierra el 10 de diciembre a las 00:00 UTC, equivalente al 9 de diciembre a las 18:00 en Ciudad de México. Cuando estén cerradas, ejecuta:
+El [modelo congelado](evidencia/modelo-paper-congelado.json), su [SHA-256](evidencia/modelo-paper-congelado.json.sha256) y el [manifiesto del código](evidencia/codigo-congelado.sha256) fijan red, escala, analista lineal, calibración, pesos, universo y reglas. Se reservan las velas diarias UTC del 26 de noviembre al 9 de diciembre de 2026. La última cierra el 10 de diciembre a las 00:00 UTC, equivalente al 9 de diciembre a las 18:00 en Ciudad de México. Cuando estén cerradas, ejecuta la evaluación desde la etiqueta **v1.0.0**, que conserva el código sellado. Usa una carpeta independiente para mantener disponible la versión actual:
 
 ```sh
+git worktree add --detach ../Orbita-reserva v1.0.0
+cd ../Orbita-reserva
 /bin/sh pruebas-paper.command --mexc --evaluar-reserva evidencia/modelo-paper-congelado.json evidencia/resultado-prospectivo.json
 ```
 
-La prueba rechaza faltantes o huecos, no vuelve a entrenar y protege la salida contra sobrescritura. El resultado prospectivo no es una métrica ya observada.
+La prueba verifica los hashes del modelo y del código, exige la ventana completa y protege el resultado contra sobrescritura. El resultado prospectivo está pendiente hasta el cierre de la ventana.
 
 ## Evidencia por criterio
 
@@ -122,4 +127,4 @@ La primera prueba usa datos sintéticos. La variante MEXC descarga velas públic
 
 El [registro de la demo de diez minutos](evidencia/demo-paper-10-min.json) contiene 110 cotizaciones públicas, 0 errores de consulta y la cadena verificada de una compra y un cierre PAPER. La señal fue inyectada para demostrar el flujo sin esperar una oportunidad del modelo.
 
-El auditor del puente exporta JSON Lines y verifica la cadena SHA-256. El workflow está preparado para un repositorio Git, sin ejecución publicada de CI en esta carpeta. El encadenamiento detecta modificaciones; la publicación de un ancla externa queda pendiente. Las señales y decisiones anteriores a esa migración permanecen en su historial original.
+El auditor del puente exporta JSON Lines y verifica la cadena SHA-256. El workflow está preparado para GitHub Actions. La entrega incluye un bundle Git y el proyecto carece de un remoto configurado. La verificación local se registra en [la evidencia de entrega](evidencia/verificacion-v1.1.0.md). El encadenamiento detecta modificaciones; la publicación de un ancla externa queda pendiente. Las señales y decisiones anteriores a esa migración permanecen en su historial original.

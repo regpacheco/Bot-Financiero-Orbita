@@ -13,6 +13,7 @@ struct MonitorCotizacionesPaper: View {
     let cotizacionActual: Double?
     let posicion: Cartera.Posicion?
     let color: Color
+    var alturaGrafica: CGFloat = 155
 
     private struct Punto: Identifiable {
         let fecha: Date
@@ -48,7 +49,7 @@ struct MonitorCotizacionesPaper: View {
                             AxisValueLabel(format: .dateTime.hour().minute().second())
                         }
                     }
-                    .frame(height: 155)
+                    .frame(height: alturaGrafica)
                     .accessibilityLabel("Cotizaciones recientes de \(par)")
                 }
             } else {

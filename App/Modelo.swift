@@ -499,6 +499,25 @@ struct RedNeuronal: Codable, Sendable {
         return valor
     }
 
+    struct Lectura {
+        let entradas: [Double]
+        let activaciones: [Double]
+        let pesosEntrada: [Double]
+        let pesosSalida: [Double]
+        let pronostico: Double
+    }
+
+    func lectura(_ x: [Double]) -> Lectura? {
+        guard x.count == entradas else { return nil }
+        var ocultas = [Double](repeating: 0, count: neuronas)
+        var derivadas = ocultas
+        let valor = activar(x, ocultas: &ocultas, derivadas: &derivadas)
+        return Lectura(entradas: x, activaciones: ocultas,
+                       pesosEntrada: Array(parametros.prefix(neuronas * entradas)),
+                       pesosSalida: (0..<neuronas).map { pesoSalida(neurona: $0) },
+                       pronostico: valor / Self.escalaObjetivo)
+    }
+
     func pronosticar(_ x: [Double]) -> Double {
         var ocultas = [Double](repeating: 0, count: neuronas)
         var derivadas = ocultas
