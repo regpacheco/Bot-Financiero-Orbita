@@ -2,6 +2,38 @@
 
 App de macOS para observar MEXC Spot y probar una estrategia de cripto con saldo virtual. El cliente de MEXC del proyecto solo consulta datos. El puente rechaza cualquier modo de ejecución distinto de PAPER.
 
+## Versión y avances
+
+Versión de entrega **v1.0.0**. La primera base con evidencia del proyecto está en el commit `c425e73`. Los hitos de esa base se agrupan por capacidad porque el historial anterior a ese commit no está disponible en Git.
+
+| Hito | Avance |
+| --- | --- |
+| Mercado | Ingesta de MEXC Spot, OHLCV, cotización por segundo cuando el proveedor responde y gráficos por par |
+| Operaciones PAPER | Cartera virtual, compras y ventas, costos simulados, PnL abierto y realizado |
+| Modelo y riesgo | Votos de cuatro agentes, calibración, ATR, Kelly, límites y veto determinista |
+| Integración | Puente local HTTP, libro Spot, auditoría SQLite y alertas SMS opcionales |
+| v1.0.0 | Entrega ejecutiva, demo trazada, reserva prospectiva sellada y repositorio Git portable |
+
+## Recorrido de evaluación
+
+1. **Mercado** muestra precios reales de MEXC Spot, hora de consulta, variación y gráficos. La cotización puede permanecer igual entre consultas.
+2. **Bot** muestra la fuente del modelo, la señal y el motivo cuando una regla veta una entrada. Espera a que el encabezado muestre **MEXC Spot** tras iniciar.
+3. **Operaciones → Cartera PAPER** muestra compras y ventas simuladas, cantidades, saldo, resultado abierto y resultado realizado. **Resumen** separa métricas del backtest.
+4. **Seguimiento del puente** muestra la cartera virtual de Python. Su efectivo e historial son independientes de la cartera Swift.
+5. En el [registro de la demo](evidencia/demo-paper-10-min.json), la compra de BTCUSDT fue de **24.9750 USDT** antes de comisión y la venta de **24.9546 USDT**. Las comisiones sumaron **0.0499 USDT**, el **PnL realizado fue −0.0704 USDT** y el saldo final **9,999.9296 USDT**, con cero posiciones. Son resultados simulados con señales de prueba y cotizaciones públicas.
+
+## Código y reproducción
+
+El repositorio se puede entregar como bundle Git. Con el archivo de entrega, `git clone Orbita-v1.0.0.bundle Orbita` recupera el historial y `git checkout v1.0.0` selecciona la versión evaluada. El bundle excluye las bases locales, configuraciones privadas, tokens y compilaciones.
+
+| Ruta | Contenido |
+| --- | --- |
+| `App/` | SwiftUI, modelo, coordinador, riesgo, gráficos y cartera |
+| `bridge/` | API local, conexión MEXC, simulación, auditoría y pruebas |
+| `evidencia/` | Registro de demo, modelo sellado y sumas SHA-256 |
+| `.github/workflows/ci.yml` | Compilación y pruebas para CI |
+| `pruebas-paper.command` | Verificación Swift y evaluación temporal |
+
 ## Arranque
 
 En macOS 14 o posterior, con Xcode y Python 3.11 o posterior:
@@ -48,7 +80,7 @@ La tesis es que los rezagos de retorno, la distancia a SMA20 y la volatilidad pu
 
 ## Modelo y evidencia
 
-El modelo es una red de regresión con capa Swish. Se comparan RMSE frente a retorno cero y regresión lineal. Los rasgos y su normalización se calculan con datos pasados dentro del corte temporal. La calibración sigmoide se ajusta en validación y reporta Brier y frecuencia observada en prueba. Hay una purga de dos jornadas entre cortes. El reporte admite un walk-forward exploratorio con tres ventanas expansivas y pruebas disjuntas. Falta congelar un periodo final prospectivo.
+El modelo es una red de regresión con capa Swish. Se comparan RMSE frente a retorno cero y regresión lineal. Los rasgos y su normalización se calculan con datos pasados dentro del corte temporal. La calibración sigmoide se ajusta en validación y reporta Brier y frecuencia observada en prueba. Hay una purga de dos jornadas entre cortes. El reporte admite un walk-forward exploratorio con tres ventanas expansivas y pruebas disjuntas. El periodo final prospectivo está reservado y el modelo quedó congelado.
 
 En **Resumen** se pueden consultar acierto con Wilson, expectativa, profit factor, caída máxima, Sharpe anualizado y comparaciones con comprar y mantener, selección aleatoria determinista y SMA20. Las referencias son exploratorias. La comparabilidad no cubre diferencias de rotación y exposición.
 
