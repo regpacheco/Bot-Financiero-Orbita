@@ -1,6 +1,6 @@
 # Órbita PAPER
 
-App de macOS para observar MEXC Spot y probar una estrategia de cripto con saldo virtual. El cliente de MEXC del proyecto solo consulta datos. 
+App de macOS para observar MEXC Spot y probar una estrategia de cripto con saldo virtual. El cliente de MEXC del proyecto solo consulta datos.
 
 ## Versión y avances
 
@@ -119,7 +119,7 @@ Abre **Órbita para Mac → Abrir Órbita PAPER.command** para iniciar directame
 - **Datos reales:** el bot y Mercado consultan MEXC Spot. Comprueba que la interfaz muestre la fuente y la última hora de actualización. El [registro de demostración](evidencia/demo-paper-10-min.json) conserva 110 cotizaciones públicas y sus fechas.
 - **Operaciones y PnL:** en el perfil general, abre **Operaciones → Cartera PAPER**. En el académico, el modelo LSTM, los controles del ciclo y la cartera del puente están en **Operaciones → Cartera PAPER**. El registro de demostración muestra una compra y un cierre con PnL realizado de −0.0704 USDT. El [replay académico](evidencia/replay-agente-20-velas.json) conserva compras y cierres simulados en 20 velas históricas, con +2.02 USDT de PnL realizado para LSTM con Ollama bajo sus supuestos.
 - **Pronóstico verificable:** el contrato BTCUSDT usa 20 retornos diarios cronológicos y escalado por rezago. La validación local registró 3.77% RMSE frente a 2.38% de retorno cero. El puente reproduce el modelo exportado. Esas métricas no acreditan ventaja predictiva.
-- **Pruebas:** [27 pruebas Python aprobadas y nueve escenarios académicos](evidencia/fallos-paper-academico.md). La batería Swift sintética pasó en la auditoría del ZIP. CI remoto, React/TypeScript y la evaluación reservada siguen pendientes.
+- **Pruebas:** [27 pruebas Python aprobadas y nueve escenarios académicos](evidencia/fallos-paper-academico.md). La batería Swift sintética pasó en la auditoría del ZIP. La [ejecución de CI](https://github.com/regpacheco/Bot-Financiero-Orbita/actions) se puede consultar en GitHub. React/TypeScript y la evaluación reservada siguen pendientes.
 - **Cierre observado:** el planificador registró una compra PAPER en el cierre diario real. El reinicio operativo completo para la misma vela sigue pendiente. [Evidencia del cierre](evidencia/cierre-diario-mexc-2026-11-29.json).
 
 ## Prueba prospectiva sellada
@@ -134,21 +134,25 @@ cd ../Orbita-reserva
 
 La prueba verifica los hashes del modelo y del código, exige la ventana completa y protege el resultado contra sobrescritura. El resultado prospectivo está pendiente hasta el cierre de la ventana.
 
-## Evidencia por criterio
+## Autoevaluación con la rúbrica
 
-| Criterio | Evidencia disponible | Verificación pendiente |
+La rúbrica de **Proyecto de App de Trading con IA** del 26 de noviembre de 2026 se usa como guía de evaluación. Sus cinco criterios sirven para revisar qué tiene una app fintech, qué evidencia respalda cada función, qué queda fuera del alcance y qué riesgos permanecen. El alcance puede cubrir solo parte de los indicadores. Cada exclusión debe justificarse.
+
+La rúbrica pondera cinco criterios sobre 100 puntos y define cuatro niveles, desde insuficiente hasta excelente. Para calcular una calificación habría que valorar cada indicador con su evidencia y aplicar el peso correspondiente. Esta tabla documenta el alcance de Órbita y deja la calificación al evaluador. La rúbrica asigna el nivel mínimo en los criterios financieros y de trading a un sistema que carezca de control de riesgo o pueda enviar órdenes reales. Órbita opera exclusivamente en PAPER y aplica controles antes de simular una orden.
+
+| Criterio | Implementación y evidencia | Alcance, justificación y riesgos |
 | --- | --- | --- |
-| App | Mercado SwiftUI, gateway HTTP autenticado, WebSocket público con reconexión y respaldo REST, auditoría exportable y workflow de CI | Ejecutar el workflow en un remoto al que se publique el repositorio |
-| Financiero | OHLCV diario, cuatro indicadores, métricas netas, ATR14, medio Kelly con Wilson y bloqueo manual con rearme | Contrastar los supuestos de costos y riesgo con una muestra PAPER longitudinal |
-| Aprendizaje | Red Swish, regresión lineal, referencia cero, tres cortes walk-forward, Brier y reserva sellada | Observar la prueba final. Los datos previos no demuestran superioridad estadística |
-| Decisión con IA | Votos de cuatro roles, pesos ajustados en validación, probabilidad calibrada, acuerdo técnico y veto determinista | Evaluar la estabilidad de pesos con observaciones PAPER futuras |
-| Trading | Long Spot justificado, plan de salida con prioridades, entradas con caducidad en el puente y simulación IOC con precisión y llenados parciales | Cuantificar la diferencia entre snapshots de libro y el backtest diario durante más sesiones |
+| **App: FrontEnd y BackEnd (20)** | SwiftUI en macOS, puente HTTP autenticado y MEXC Spot como fuente externa. Mercado incluye velas, indicadores y estados de carga y error. Los diagramas de Arquitectura describen REST y WebSocket, con respaldo REST. | La entrega usa una app nativa para macOS. El panel web React/TypeScript quedó fuera de esta versión. La latencia, las cuotas de la API y la caída de una dependencia pueden retrasar o impedir una consulta. |
+| **Consideraciones financieras (25)** | Cartera virtual con efectivo, posiciones, PnL, costos y límites. La estrategia Swift usa ATR14 y dimensionamiento acotado. El puente aplica límites independientes. [Demo con compra y cierre](evidencia/demo-paper-10-min.json). | Los costos, la liquidez y el deslizamiento son supuestos de simulación. El PnL observado depende del periodo y del tamaño. La medición de estabilidad con una muestra PAPER más larga sigue pendiente. |
+| **Aprendizaje y predicciones (20)** | Red Swift, LSTM académica y red neuronal multipar experimental visible en 3D. Hay cortes temporales y comparaciones con referencias. La LSTM obtuvo 3.77% RMSE frente a 2.38% del pronóstico cero. | La prueba final sigue reservada. Los pesos de la red multipar se entrenaron con BTC/USDT, por lo que generalizar a otros pares es experimental. La evidencia actual no acredita superioridad de los modelos. |
+| **IA como cerebro de operaciones (15)** | El ciclo académico combina LSTM, Ollama local, validación estructurada y veto determinista. [Replay de 20 velas](evidencia/replay-agente-20-velas.json) y [nueve escenarios de fallo](evidencia/fallos-paper-academico.md). | Ollama puede fallar o devolver respuestas inválidas. El puente valida la propuesta y limita su alcance. Se observó una compra programada en un cierre real. Falta comprobar el reinicio operativo de esa misma vela. |
+| **Trading: Entry, Long y Short (20)** | Entradas y salidas Long Spot simuladas, tamaño de orden, deduplicación, simulación de libro y registro de ejecución. [Evidencia de cierre diario](evidencia/cierre-diario-mexc-2026-11-29.json). | Las posiciones en corto, el margen y las órdenes reales quedaron fuera para mantener el alcance en Spot PAPER y evitar exposición con fondos reales. Un llenado simulado depende del libro visible y puede diferir de una ejecución efectiva. |
 
 ## Alertas por SMS
 
 En **Operaciones → Cartera PAPER → Seguimiento del puente**, abre **Configurar alertas SMS**. Introduce el número de destino y el remitente de Twilio en formato internacional, el Account SID y el Auth Token. Activa las alertas y vuelve a abrir el panel para usar **Enviar SMS de prueba**. La prueba usa la misma cola de alertas que las compras y ventas del bot. El puente indica si Twilio aceptó el envío. Confirma la recepción en el teléfono.
 
-La configuración se guarda localmente fuera del repositorio. Necesitas un remitente habilitado para SMS y una cuenta que permita mensajes personalizados hacia el país de destino. 
+La configuración se guarda localmente fuera del repositorio. Necesitas un remitente habilitado para SMS y una cuenta que permita mensajes personalizados hacia el país de destino.
 
 ## Pruebas y demostración
 
@@ -162,4 +166,4 @@ La primera prueba usa datos sintéticos. La variante MEXC descarga velas públic
 
 El [registro de la demo de diez minutos](evidencia/demo-paper-10-min.json) contiene 110 cotizaciones públicas, 0 errores de consulta y la cadena verificada de una compra y un cierre PAPER. La señal fue inyectada para demostrar el flujo sin esperar una oportunidad del modelo.
 
-El auditor del puente exporta JSON Lines y verifica la cadena SHA-256. El workflow está preparado para GitHub Actions. La entrega incluye un bundle Git y el proyecto carece de un remoto configurado. La verificación local se registra en [la evidencia de entrega](evidencia/verificacion-v1.1.0.md). El encadenamiento detecta modificaciones; la publicación de un ancla externa queda pendiente. Las señales y decisiones anteriores a esa migración permanecen en su historial original.
+El auditor del puente exporta JSON Lines y verifica la cadena SHA-256. El workflow está preparado para GitHub Actions. La entrega incluye un bundle Git y el proyecto está publicado en GitHub. La verificación local se registra en [la evidencia de entrega](evidencia/verificacion-v1.1.0.md). El encadenamiento detecta modificaciones; la publicación de un ancla externa queda pendiente. Las señales y decisiones anteriores a esa migración permanecen en su historial original.

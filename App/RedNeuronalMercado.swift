@@ -52,56 +52,71 @@ struct RedNeuronalMercado: View {
             Text("6 entradas → 16 ReLU → 8 ReLU → 3 Softmax")
             Text("Pares con inferencia: \(lecturas.count) de \(pares.count) · Modelo experimental entrenado con BTC/USDT")
                 .foregroundStyle(.secondary)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 155), spacing: 6)], alignment: .leading, spacing: 6) {
-                ForEach(pares, id: \.self) { par in
-                    if let dato = lecturas[par] {
-                        Button {
-                            parSeleccionado = par
-                        } label: {
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(par).fontWeight(.semibold)
-                                Text(dato.states[3].map(pct).joined(separator: " · "))
-                                    .monospacedDigit().font(.caption)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .tint(lectura?.symbol == par ? .mint : .secondary)
-                        .accessibilityLabel(par + " · " + zip(dato.classes, dato.states[3]).map {
-                            $0.0 + " " + pct($0.1)
-                        }.joined(separator: ", "))
-                    } else {
-                        Text(par + (sinDatos.contains(par) ? " · sin datos" : " · esperando"))
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-            }
+            listaDePares
             Text("Probabilidades en orden: Comprar · Mantener · Vender. Selecciona un par para seguir sus activaciones en 3D.")
                 .foregroundStyle(.secondary)
-            if let lectura {
-                Text("Inferencia 3D · " + lectura.symbol).font(.headline)
-                Text("MEXC Spot · vela UTC " + Date(timeIntervalSince1970: lectura.candle_open_ms / 1000)
-                    .formatted(.iso8601.year().month().day()))
-                    .foregroundStyle(.secondary)
-                TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reducir)) { context in
-                    Canvas { ctx, size in
-                        dibujar(lectura, ctx, size, reducir ? 0 : context.date.timeIntervalSinceReferenceDate)
-                    }
-                }
-                .frame(height: 495)
-                .background(.black, in: RoundedRectangle(cornerRadius: 12))
-                .accessibilityLabel("Red 3D con 33 neuronas y 248 conexiones. Las capas intermedias muestran cada unidad y su activación. La señal fluye de izquierda a derecha.")
-                Text("Brillo de cada neurona: activación. Azul y naranja: pesos positivos y negativos. Pulso: aporte de la entrada por su peso. Cada neurona intermedia y de salida añade su sesgo.")
-                    .foregroundStyle(.secondary)
-                Text("Validación · \(lectura.validation.samples) ejemplos · exactitud \(pct(lectura.validation.accuracy)) · clase mayoritaria \(pct(lectura.validation.baseline))")
-                    .monospacedDigit()
-                Text("\(lectura.epochs) épocas · Adam y entropía cruzada · Clasifica el retorno de la próxima vela con umbral de ±0.5%. Evaluación experimental.")
-                    .foregroundStyle(.secondary)
-            }
+            if let lectura { detalle(lectura) }
             if let aviso { Text(aviso).foregroundStyle(.orange) }
         }
         .padding(14)
         .background(.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 12))
         .task { await cargar() }
+    }
+
+    private var listaDePares: some View {
+        let columnas = [GridItem(.adaptive(minimum: 155), spacing: 6)]
+        return LazyVGrid(columns: columnas, alignment: .leading, spacing: 6) {
+            ForEach(pares, id: \.self) { par in
+                if let dato = lecturas[par] {
+                    tarjeta(par, dato: dato)
+                } else {
+                    Text(par + (sinDatos.contains(par) ? " · sin datos" : " · esperando"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    private func tarjeta(_ par: String, dato: Lectura) -> some View {
+        let probabilidades = dato.states[3]
+        let resumen = probabilidades.map(pct).joined(separator: " · ")
+        let acciones = zip(dato.classes, probabilidades).map { nombre, valor in
+            nombre + " " + pct(valor)
+        }.joined(separator: ", ")
+        let color: Color = lectura?.symbol == par ? .mint : .secondary
+        return Button {
+            parSeleccionado = par
+        } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(par).fontWeight(.semibold)
+                Text(resumen).monospacedDigit().font(.caption)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .tint(color)
+        .accessibilityLabel(Text(par + " · " + acciones))
+    }
+
+    @ViewBuilder private func detalle(_ lectura: Lectura) -> some View {
+        Text("Inferencia 3D · " + lectura.symbol).font(.headline)
+        Text("MEXC Spot · vela UTC " + Date(timeIntervalSince1970: lectura.candle_open_ms / 1000)
+            .formatted(.iso8601.year().month().day()))
+            .foregroundStyle(.secondary)
+        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reducir)) { context in
+            Canvas { ctx, size in
+                dibujar(lectura, ctx, size, reducir ? 0 : context.date.timeIntervalSinceReferenceDate)
+            }
+        }
+        .frame(height: 495)
+        .background(.black, in: RoundedRectangle(cornerRadius: 12))
+        .accessibilityLabel("Red 3D con 33 neuronas y 248 conexiones. Las capas intermedias muestran cada unidad y su activación. La señal fluye de izquierda a derecha.")
+        Text("Brillo de cada neurona: activación. Azul y naranja: pesos positivos y negativos. Pulso: aporte de la entrada por su peso. Cada neurona intermedia y de salida añade su sesgo.")
+            .foregroundStyle(.secondary)
+        Text("Validación · \(lectura.validation.samples) ejemplos · exactitud \(pct(lectura.validation.accuracy)) · clase mayoritaria \(pct(lectura.validation.baseline))")
+            .monospacedDigit()
+        Text("\(lectura.epochs) épocas · Adam y entropía cruzada · Clasifica el retorno de la próxima vela con umbral de ±0.5%. Evaluación experimental.")
+            .foregroundStyle(.secondary)
     }
 
     private func pct(_ x: Double) -> String { x.formatted(.percent.precision(.fractionLength(1))) }
