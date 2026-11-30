@@ -4,7 +4,7 @@ App de macOS para observar MEXC Spot y probar una estrategia de cripto con saldo
 
 ## Versión y avances
 
-Versión de entrega **v1.2.2** (30 de noviembre de 2026). La primera base con evidencia del proyecto está en el commit `c425e73`. Los hitos de esa base se agrupan por capacidad porque el historial anterior a ese commit no está disponible en Git.
+Versión de entrega **v1.2.3** (30 de noviembre de 2026). La primera base con evidencia del proyecto está en el commit `c425e73`. Los hitos de esa base se agrupan por capacidad porque el historial anterior a ese commit no está disponible en Git.
 
 | Hito | Avance |
 | --- | --- |
@@ -17,6 +17,7 @@ Versión de entrega **v1.2.2** (30 de noviembre de 2026). La primera base con ev
 | v1.2.0 | LSTM Keras BTCUSDT integrada al puente académico y visible en Cerebro, 1,015 épocas, tensor y activaciones 20 × 32, Ollama local, ciclo PAPER diario, replay de 20 velas, nueve pruebas de fallo, y DASHUSDT retirado de las listas predeterminadas. |
 | v1.2.1 | Red densa experimental BTC/USDT de 6 → 16 → 8 → 3, con activaciones y pesos reales en una vista 3D. |
 | v1.2.2 | Red neuronal multipar con probabilidades visibles para el universo del bot y detalle 3D por activo. |
+| v1.2.3 | Cerebro dedicado a la red multipar. Todas las unidades intermedias tienen etiqueta y valor. El ciclo académico se consulta en Operaciones. |
 
 ### Red neuronal experimental
 
@@ -36,7 +37,7 @@ Regenera el artefacto con `bridge/.venv/bin/python practica/entrenar_red_densa.p
 
 ## Código y reproducción
 
-El repositorio se puede entregar como bundle Git. Con el archivo de entrega, `git clone Orbita-v1.2.2.bundle Orbita` recupera el historial y `git checkout v1.2.2` selecciona la versión actual de entrega. El bundle excluye las bases locales, configuraciones privadas, tokens y compilaciones.
+El repositorio se puede entregar como bundle Git. Con el archivo de entrega, `git clone Orbita-v1.2.3.bundle Orbita` recupera el historial y `git checkout v1.2.3` selecciona la versión actual de entrega. El bundle excluye las bases locales, configuraciones privadas, tokens y compilaciones.
 
 | Ruta | Contenido |
 | --- | --- |
@@ -117,7 +118,7 @@ Abre **Órbita para Mac → Abrir Órbita PAPER.command** para iniciar directame
 | Puente académico | 50,000 USDT | 25 USDT por orden, 100 de exposición y 25 de pérdida diaria. Comisión simulada 0% |
 
 - **Datos reales:** el bot y Mercado consultan MEXC Spot. Comprueba que la interfaz muestre la fuente y la última hora de actualización. El [registro de demostración](evidencia/demo-paper-10-min.json) conserva 110 cotizaciones públicas y sus fechas.
-- **Operaciones y PnL:** en el perfil general, abre **Operaciones → Cartera PAPER**. En el académico, la cartera del puente está en **Cerebro → Red de mercado**. El registro de demostración muestra una compra y un cierre con PnL realizado de −0.0704 USDT. El [replay académico](evidencia/replay-agente-20-velas.json) conserva compras y cierres simulados en 20 velas históricas, con +2.02 USDT de PnL realizado para LSTM con Ollama bajo sus supuestos.
+- **Operaciones y PnL:** en el perfil general, abre **Operaciones → Cartera PAPER**. En el académico, el modelo LSTM, los controles del ciclo y la cartera del puente están en **Operaciones → Cartera PAPER**. El registro de demostración muestra una compra y un cierre con PnL realizado de −0.0704 USDT. El [replay académico](evidencia/replay-agente-20-velas.json) conserva compras y cierres simulados en 20 velas históricas, con +2.02 USDT de PnL realizado para LSTM con Ollama bajo sus supuestos.
 - **Pronóstico verificable:** el contrato BTCUSDT usa 20 retornos diarios cronológicos y escalado por rezago. La validación local registró 3.77% RMSE frente a 2.38% de retorno cero. El puente reproduce el modelo exportado. Esas métricas no acreditan ventaja predictiva.
 - **Pruebas:** [27 pruebas Python aprobadas y nueve escenarios académicos](evidencia/fallos-paper-academico.md). La batería Swift sintética pasó en la auditoría del ZIP. CI remoto, React/TypeScript y la evaluación reservada siguen pendientes.
 - **Cierre observado:** el planificador registró una compra PAPER en el cierre diario real. El reinicio operativo completo para la misma vela sigue pendiente. [Evidencia del cierre](evidencia/cierre-diario-mexc-2026-11-29.json).

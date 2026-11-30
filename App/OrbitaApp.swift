@@ -774,6 +774,10 @@ private struct Panel: View {
                 LaboratorioBacktestOrbita(resultado: resultado, fuente: fuente) { operacion in
                     detalleOperacion = operacion
                 }
+                DisclosureGroup("Entrenamiento histórico y por cotización") {
+                    aprendizajeNeuronal
+                    aprendizajeCotizaciones
+                }
                 bloque("Evaluación de la estrategia PAPER") {
                     DisclosureGroup("Ver métricas, referencias y calibración") {
                         resumenSimulacionPaper(resultado.simulacionPaper)
@@ -1650,6 +1654,9 @@ private struct Panel: View {
                 Button("Ver saldo e historial de MEXC Demo", systemImage: "rectangle.on.rectangle") {
                     mostrarMEXCDemo = true
                 }
+                if ProcessInfo.processInfo.environment["ORBITA_ACADEMIC_PAPER"] == "1" {
+                    PanelModeloAcademico()
+                }
                 bloque("Seguimiento del puente") { PanelPuentePaper() }
                 estadoOperacionesPaper
                 graficaOperacionesPaper
@@ -1903,56 +1910,8 @@ private struct Panel: View {
         }
     }
 
-    private func lecturaCerebro(_ par: String) -> RedNeuronal.Lectura? {
-        guard let modelo = revision.aprendizaje ?? resultado?.aprendizaje,
-              let serie = historialVelas[par], serie.count > 20,
-              modelo.medias.count == 22, modelo.escalas.count == 22 else { return nil }
-        let datos = Modelo.rasgos(serie, indice: serie.count - 1)
-        let entradas = [1.0] + datos.indices.map {
-            min(8, max(-8, (datos[$0] - modelo.medias[$0]) / modelo.escalas[$0]))
-        }
-        return modelo.red.lectura(entradas)
-    }
-
-    @State private var verIris = false
-
     private var cerebro: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Picker("Vista de Cerebro", selection: $verIris) {
-                Text("Red de mercado").tag(false)
-                Text("Laboratorio Iris").tag(true)
-            }.pickerStyle(.segmented).frame(width: 300)
-            if verIris {
-                LaboratorioIris()
-            } else {
-                cerebroTodosLosPares
-            }
-        }
-    }
-
-    private var cerebroTodosLosPares: some View {
-        let decisiones = Dictionary(uniqueKeysWithValues: decisionesMercadoPaper().map { ($0.par, $0) })
-        let senales = Dictionary(uniqueKeysWithValues: (resultado?.senales ?? []).map { ($0.par, $0.pronostico) })
-        let enVivo = mercadoConCotizaciones
-        let filas = Mercado.pares.map { par in
-            RedMercadoCompleta.Fila(par: par, precio: enVivo ? cotizaciones[par] : nil,
-                                    diaria: lecturaCerebro(par),
-                                    rapida: enVivo ? aprendizajeRapido?.lectura(par: par) : nil,
-                                    pronostico: senales[par], decision: decisiones[par])
-        }
-        return RedMercadoCompleta(filas: filas, fuente: fuente, fecha: enVivo ? fechaCotizacion : nil,
-                                  aprendizaje: AnyView(aprendizajeCerebro))
-    }
-
-    private var aprendizajeCerebro: some View {
-        bloque("Machine learning") {
-            Text("La red diaria aprende con velas históricas y se evalúa con datos de validación. La red por cotización aprende con los cambios de precio que recibe de MEXC.")
-                .font(.callout).foregroundStyle(.secondary)
-            HStack(alignment: .top, spacing: 18) {
-                aprendizajeNeuronal.frame(maxWidth: .infinity, alignment: .topLeading)
-                aprendizajeCotizaciones.frame(maxWidth: .infinity, alignment: .topLeading)
-            }
-        }
+        RedNeuronalMercado(pares: Mercado.pares)
     }
 
     private var panelReplay: some View {

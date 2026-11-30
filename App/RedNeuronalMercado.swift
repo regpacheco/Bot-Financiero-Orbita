@@ -87,10 +87,10 @@ struct RedNeuronalMercado: View {
                         dibujar(lectura, ctx, size, reducir ? 0 : context.date.timeIntervalSinceReferenceDate)
                     }
                 }
-                .frame(height: 420)
+                .frame(height: 495)
                 .background(.black, in: RoundedRectangle(cornerRadius: 12))
-                .accessibilityLabel("Red 3D con 33 neuronas y 248 conexiones. La señal fluye de izquierda a derecha.")
-                Text("Brillo de cada neurona: activación. Azul y naranja: pesos positivos y negativos. Pulso: aporte de la entrada por su peso. Cada neurona oculta y de salida añade su sesgo.")
+                .accessibilityLabel("Red 3D con 33 neuronas y 248 conexiones. Las capas intermedias muestran cada unidad y su activación. La señal fluye de izquierda a derecha.")
+                Text("Brillo de cada neurona: activación. Azul y naranja: pesos positivos y negativos. Pulso: aporte de la entrada por su peso. Cada neurona intermedia y de salida añade su sesgo.")
                     .foregroundStyle(.secondary)
                 Text("Validación · \(lectura.validation.samples) ejemplos · exactitud \(pct(lectura.validation.accuracy)) · clase mayoritaria \(pct(lectura.validation.baseline))")
                     .monospacedDigit()
@@ -109,6 +109,7 @@ struct RedNeuronalMercado: View {
     private func cargar() async {
         guard !cargando else { return }
         cargando = true
+        ProcesoPuentePaper.compartido.iniciar()
         defer { cargando = false }
         aviso = nil
         let env = ProcessInfo.processInfo.environment
@@ -163,15 +164,15 @@ struct RedNeuronalMercado: View {
     }
 
     private func dibujar(_ red: Lectura, _ ctx: GraphicsContext, _ size: CGSize, _ tiempo: Double) {
-        let headers = ["Entrada · 6", "Oculta 1 · 16", "Oculta 2 · 8", "Salida · 3"]
+        let headers = ["Entrada · 6", "Capa 1 · 16", "Capa 2 · 8", "Salida · 3"]
         let xLayers = [0.23, 0.43, 0.64, 0.79]
         let center = size.height / 2 + 8
         let rotation = tiempo == 0 ? 0.0 : tiempo.truncatingRemainder(dividingBy: 14) / 14 * 2 * .pi
         let points = red.states.enumerated().map { layer, values in
             values.indices.map { index -> (CGPoint, Double) in
-                let vertical = (Double(index) / Double(max(values.count - 1, 1)) - 0.5) * (size.height - 105)
-                let depth = layer == 0 || layer == 3 ? 0 : 27 * sin(Double(index) * 1.9)
-                let angle = 0.58 * sin(rotation)
+                let vertical = (Double(index) / Double(max(values.count - 1, 1)) - 0.5) * (size.height - 158)
+                let depth = layer == 0 || layer == 3 ? 0 : 9 * sin(Double(index) * 1.9)
+                let angle = 0.42 * sin(rotation)
                 let z = vertical * sin(angle) + depth * cos(angle)
                 let y = vertical * cos(angle) - depth * sin(angle)
                 let scale = 1 / (1 - z / 580)
@@ -220,6 +221,13 @@ struct RedNeuronalMercado: View {
                     ctx.draw(Text(label).font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.white),
                              at: CGPoint(x: p.x + (layer == 0 ? -12 : 12), y: p.y),
                              anchor: layer == 0 ? .trailing : .leading)
+                } else {
+                    let number = value.formatted(.number.precision(.fractionLength(2)))
+                    let label = "N\(i + 1)  \(number)"
+                    let area = CGRect(x: p.x + 8, y: p.y - 7, width: 64, height: 14)
+                    ctx.fill(Path(roundedRect: area, cornerRadius: 3), with: .color(.black.opacity(0.88)))
+                    ctx.draw(Text(label).font(.system(size: 9, weight: .medium, design: .monospaced))
+                        .foregroundStyle(.white), at: CGPoint(x: p.x + 12, y: p.y), anchor: .leading)
                 }
             }
         }
