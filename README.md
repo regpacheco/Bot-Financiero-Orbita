@@ -1,7 +1,6 @@
 # Órbita PAPER
 
-App de macOS para observar MEXC Spot y probar una estrategia de cripto con saldo virtual. El cliente de MEXC del proyecto solo consulta datos.
-
+App de macOS para observar MEXC Spot y probar una estrategia de cripto con saldo virtual. 
 ## Versión y avances
 
 Versión de entrega **v1.2.3** (30 de noviembre de 2026). La primera base con evidencia del proyecto está en el commit `c425e73`. Los hitos de esa base se agrupan por capacidad porque el historial anterior a ese commit no está disponible en Git.
