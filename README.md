@@ -4,7 +4,7 @@ App de macOS para observar MEXC Spot y probar una estrategia de cripto con saldo
 
 ## Versión y avances
 
-Versión de entrega **v1.2.0** (30 de noviembre de 2026). La primera base con evidencia del proyecto está en el commit `c425e73`. Los hitos de esa base se agrupan por capacidad porque el historial anterior a ese commit no está disponible en Git.
+Versión de entrega **v1.2.1** (30 de noviembre de 2026). La primera base con evidencia del proyecto está en el commit `c425e73`. Los hitos de esa base se agrupan por capacidad porque el historial anterior a ese commit no está disponible en Git.
 
 | Hito | Avance |
 | --- | --- |
@@ -15,6 +15,13 @@ Versión de entrega **v1.2.0** (30 de noviembre de 2026). La primera base con ev
 | v1.0.0 | Entrega ejecutiva, demo trazada, reserva prospectiva sellada y repositorio Git portable |
 | v1.1.0 | Consola con cotizaciones, velas, volumen y niveles PAPER, Laboratorio con filtros por jornada, y Cerebro con todos los pares y un laboratorio Iris independiente |
 | v1.2.0 | LSTM Keras BTCUSDT integrada al puente académico y visible en Cerebro, 1,015 épocas, tensor y activaciones 20 × 32, Ollama local, ciclo PAPER diario, replay de 20 velas, nueve pruebas de fallo, y DASHUSDT retirado de las listas predeterminadas. |
+| v1.2.1 | Red densa experimental BTC/USDT de 6 → 16 → 8 → 3, con activaciones y pesos reales en una vista 3D. |
+
+### Red densa experimental
+
+Cerebro muestra las seis entradas de mercado, dos capas ReLU y las probabilidades Softmax para Comprar, Mantener y Vender. Los 248 enlaces representan pesos aprendidos. La rotación y los pulsos muestran el recorrido de la inferencia. Se ajustó con 1,000 épocas de Adam y entropía cruzada, con escalado ajustado solo en entrenamiento. Las etiquetas usan el retorno de la próxima vela y un umbral de ±0.5%. La validación cronológica dio 34.64% de exactitud frente a 39.11% de la clase mayoritaria del entrenamiento. Se conserva como experimento visual y el ciclo PAPER académico sigue usando la LSTM. No se abrió la prueba reservada.
+
+Regenera el artefacto con `bridge/.venv/bin/python practica/entrenar_red_densa.py` en un entorno con NumPy.
 
 ## Recorrido de evaluación
 
@@ -28,7 +35,7 @@ Versión de entrega **v1.2.0** (30 de noviembre de 2026). La primera base con ev
 
 ## Código y reproducción
 
-El repositorio se puede entregar como bundle Git. Con el archivo de entrega, `git clone Orbita-v1.2.0.bundle Orbita` recupera el historial y `git checkout v1.2.0` selecciona la versión actual de entrega. El bundle excluye las bases locales, configuraciones privadas, tokens y compilaciones.
+El repositorio se puede entregar como bundle Git. Con el archivo de entrega, `git clone Orbita-v1.2.1.bundle Orbita` recupera el historial y `git checkout v1.2.1` selecciona la versión actual de entrega. El bundle excluye las bases locales, configuraciones privadas, tokens y compilaciones.
 
 | Ruta | Contenido |
 | --- | --- |

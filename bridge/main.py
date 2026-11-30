@@ -17,6 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from academic_model import AcademicModel
 from ollama_proposal import propose
 from config import Config
+from dense_market import forecast as dense_forecast
 from executor import PaperExecutor
 from mexc_client import MexcClient, MexcError
 from sms_alerts import SmsAlerts
@@ -259,6 +260,14 @@ def handler(bridge):
 
         def do_GET(self):
             destino = urlsplit(self.path)
+            if destino.path == "/academic/dense":
+                if not self.authorized():
+                    return self.reply(401, {"error": "Credencial local inválida"})
+                try:
+                    rows = MexcClient().candles("BTCUSDT", limit=95)
+                    return self.reply(200, dense_forecast(rows, int(time.time() * 1000)))
+                except (OSError, ValueError, TypeError, IndexError, KeyError, MexcError):
+                    return self.reply(503, {"error": "No se pudo cargar el modelo denso o las velas cerradas de MEXC."})
             if destino.path in ("/academic/forecast", "/academic/proposal"):
                 if not self.authorized():
                     return self.reply(401, {"error": "Credencial local inválida"})
