@@ -38,7 +38,7 @@ def features(rows):
     return [closes[-1],volume,sum(closes[-20:])/20,rsi,ema(12)-ema(26),stdev(returns)]
 
 
-def forecast(rows, now_ms, path=MODEL):
+def forecast(rows, now_ms, path=MODEL, *, symbol="BTCUSDT"):
     day = now_ms//DAY_MS*DAY_MS
     closed = sorted((r for r in rows if int(r[0])<day), key=lambda r:int(r[0]))
     raw = features(closed)
@@ -56,4 +56,4 @@ def forecast(rows, now_ms, path=MODEL):
         states.append(values)
     return dict(inputs=INPUTS, classes=CLASSES, raw=raw, states=states, weights=model["weights"],
                 biases=model["biases"], epochs=model["epochs"], validation=model["validation"],
-                candle_open_ms=int(closed[-1][0]), symbol="BTCUSDT")
+                candle_open_ms=int(closed[-1][0]), symbol=symbol)

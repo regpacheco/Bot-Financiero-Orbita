@@ -22,7 +22,7 @@ struct RedMercadoCompleta: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             panelMercado
-            RedDensaMercado()
+            RedNeuronalMercado(pares: filas.map(\.par))
             PanelModeloAcademico()
             if ProcessInfo.processInfo.environment["ORBITA_ACADEMIC_PAPER"] == "1" {
                 PanelPuentePaper()

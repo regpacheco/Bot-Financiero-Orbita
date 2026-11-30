@@ -23,7 +23,7 @@ from mexc_client import MexcClient, MexcError
 from sms_alerts import SmsAlerts
 from account_read import credentials, validate_route
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 from urllib.request import Request, urlopen
 from risk import RiskBlocked, buy_size, daily_stop, exit_reason, validate_signal
 
@@ -264,8 +264,11 @@ def handler(bridge):
                 if not self.authorized():
                     return self.reply(401, {"error": "Credencial local inválida"})
                 try:
-                    rows = MexcClient().candles("BTCUSDT", limit=95)
-                    return self.reply(200, dense_forecast(rows, int(time.time() * 1000)))
+                    symbol = parse_qs(destino.query).get("symbol", ["BTCUSDT"])
+                    if len(symbol) != 1 or not re.fullmatch(r"[A-Z0-9]{1,30}USDT", symbol[0]):
+                        return self.reply(400, {"error": "Par USDT inválido."})
+                    rows = MexcClient().candles(symbol[0], limit=95)
+                    return self.reply(200, dense_forecast(rows, int(time.time() * 1000), symbol=symbol[0]))
                 except (OSError, ValueError, TypeError, IndexError, KeyError, MexcError):
                     return self.reply(503, {"error": "No se pudo cargar el modelo denso o las velas cerradas de MEXC."})
             if destino.path in ("/academic/forecast", "/academic/proposal"):

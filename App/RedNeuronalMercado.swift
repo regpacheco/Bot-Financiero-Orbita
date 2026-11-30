@@ -1,12 +1,13 @@
 import SwiftUI
 
-struct RedDensaMercado: View {
-    private struct Lectura: Decodable {
-        struct Validacion: Decodable {
+struct RedNeuronalMercado: View {
+    private struct Lectura: Decodable, Sendable {
+        struct Validacion: Decodable, Sendable {
             let accuracy: Double
             let baseline: Double
             let samples: Int
         }
+        let symbol: String
         let inputs: [String]
         let classes: [String]
         let raw: [Double]
@@ -28,20 +29,56 @@ struct RedDensaMercado: View {
     }
 
     @Environment(\.accessibilityReduceMotion) private var reducir
-    @State private var lectura: Lectura?
+    let pares: [String]
+    @State private var lecturas: [String: Lectura] = [:]
+    @State private var parSeleccionado: String?
+    @State private var sinDatos: Set<String> = []
+
+    private var lectura: Lectura? {
+        if let parSeleccionado { return lecturas[parSeleccionado] }
+        return pares.lazy.compactMap { lecturas[$0] }.first
+    }
     @State private var aviso: String?
     @State private var cargando = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Red densa · BTC/USDT").font(.title2.bold())
+                Text("Red neuronal").font(.title2.bold())
                 Spacer()
                 if cargando { ProgressView().controlSize(.small) }
                 Button("Actualizar inferencia") { Task { await cargar() } }.disabled(cargando)
             }
             Text("6 entradas → 16 ReLU → 8 ReLU → 3 Softmax")
+            Text("Pares con inferencia: \(lecturas.count) de \(pares.count) · Modelo experimental entrenado con BTC/USDT")
+                .foregroundStyle(.secondary)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 155), spacing: 6)], alignment: .leading, spacing: 6) {
+                ForEach(pares, id: \.self) { par in
+                    if let dato = lecturas[par] {
+                        Button {
+                            parSeleccionado = par
+                        } label: {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(par).fontWeight(.semibold)
+                                Text(dato.states[3].map(pct).joined(separator: " · "))
+                                    .monospacedDigit().font(.caption)
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .tint(lectura?.symbol == par ? .mint : .secondary)
+                        .accessibilityLabel(par + " · " + zip(dato.classes, dato.states[3]).map {
+                            $0.0 + " " + pct($0.1)
+                        }.joined(separator: ", "))
+                    } else {
+                        Text(par + (sinDatos.contains(par) ? " · sin datos" : " · esperando"))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            Text("Probabilidades en orden: Comprar · Mantener · Vender. Selecciona un par para seguir sus activaciones en 3D.")
+                .foregroundStyle(.secondary)
             if let lectura {
+                Text("Inferencia 3D · " + lectura.symbol).font(.headline)
                 Text("MEXC Spot · vela UTC " + Date(timeIntervalSince1970: lectura.candle_open_ms / 1000)
                     .formatted(.iso8601.year().month().day()))
                     .foregroundStyle(.secondary)
@@ -77,27 +114,52 @@ struct RedDensaMercado: View {
         let env = ProcessInfo.processInfo.environment
         guard let token = env["BRIDGE_TOKEN"],
               let port = Int(env["BRIDGE_PORT"] ?? "8765"), (1...65535).contains(port),
-              let url = URL(string: "http://127.0.0.1:\(port)/academic/dense") else {
+              let base = URL(string: "http://127.0.0.1:\(port)/academic/dense") else {
             aviso = "Abre Órbita con el lanzador PAPER para consultar el modelo."
             return
         }
-        var request = URLRequest(url: url, timeoutInterval: 20)
-        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
-        for intento in 0..<4 {
-            do {
-                let (data, response) = try await URLSession.shared.data(for: request)
-                guard (response as? HTTPURLResponse)?.statusCode == 200 else { break }
-                let nueva = try JSONDecoder().decode(Lectura.self, from: data)
-                guard nueva.completa else { break }
-                lectura = nueva
-                return
-            } catch is CancellationError {
-                return
-            } catch {
-                if intento < 3 { try? await Task.sleep(for: .milliseconds(650)) }
+        sinDatos = []
+        for start in stride(from: 0, to: pares.count, by: 4) {
+            if Task.isCancelled { return }
+            let batch = pares[start..<min(start + 4, pares.count)]
+            await withTaskGroup(of: (String, Lectura?).self) { group in
+                for par in batch {
+                    group.addTask { (par, await Self.consultar(par, base: base, token: token)) }
+                }
+                for await (par, dato) in group {
+                    if let dato { lecturas[par] = dato }
+                    else {
+                        lecturas.removeValue(forKey: par)
+                        sinDatos.insert(par)
+                    }
+                }
             }
         }
-        aviso = "No se pudo actualizar la red densa. Revisa el puente PAPER y vuelve a intentar."
+        if let parSeleccionado, lecturas[parSeleccionado] == nil { self.parSeleccionado = nil }
+        if lecturas.isEmpty {
+            aviso = "No se pudo actualizar la red neuronal. Revisa el puente PAPER y vuelve a intentar."
+        }
+    }
+
+    nonisolated private static func consultar(_ par: String, base: URL, token: String) async -> Lectura? {
+        guard var parts = URLComponents(url: base, resolvingAgainstBaseURL: false) else { return nil }
+        parts.queryItems = [URLQueryItem(name: "symbol", value: par)]
+        guard let url = parts.url else { return nil }
+        var request = URLRequest(url: url, timeoutInterval: 16)
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
+        for intento in 0..<3 {
+            do {
+                let (data, response) = try await URLSession.shared.data(for: request)
+                guard (response as? HTTPURLResponse)?.statusCode == 200 else { return nil }
+                let dato = try JSONDecoder().decode(Lectura.self, from: data)
+                return dato.completa && dato.symbol == par ? dato : nil
+            } catch is CancellationError {
+                return nil
+            } catch {
+                if intento < 2 { try? await Task.sleep(for: .milliseconds(550)) }
+            }
+        }
+        return nil
     }
 
     private func dibujar(_ red: Lectura, _ ctx: GraphicsContext, _ size: CGSize, _ tiempo: Double) {
