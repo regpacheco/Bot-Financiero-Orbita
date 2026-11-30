@@ -112,6 +112,21 @@ class SmsAlerts:
             self.db.execute("INSERT OR IGNORE INTO paper_sms VALUES (?,?,?,'queued')",
                             (signal.id, signal.timestamp, sms_body(signal)))
 
+    def enqueue_test(self):
+        if self.config is None:
+            raise ValueError("Activa y guarda las alertas antes de probar el SMS")
+        now = time.time()
+        with self.db:
+            recent = self.db.execute(
+                "SELECT 1 FROM paper_sms WHERE signal_id LIKE 'test:%' AND created > ?",
+                (now - 30,),
+            ).fetchone()
+            if recent:
+                raise ValueError("Ya solicitaste un SMS de prueba en los últimos 30 segundos")
+            self.db.execute("INSERT INTO paper_sms VALUES (?,?,?,'queued')",
+                            (f"test:{time.time_ns()}", now,
+                             "Orbita PAPER: prueba de alertas SMS. No se ha creado ninguna orden."))
+
     def status(self):
         ultimo = self.db.execute(
             "SELECT status FROM paper_sms ORDER BY rowid DESC LIMIT 1"

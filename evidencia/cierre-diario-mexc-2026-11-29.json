@@ -1,0 +1,32 @@
+{
+  "modo": "PAPER aislado con MEXC Spot público",
+  "evento_programado": {
+    "utc": "2026-11-29T00:08:40.494692+00:00",
+    "http": 200,
+    "pid": 55282,
+    "id": "academic:BTCUSDT:1795824000000",
+    "status": "filled",
+    "duplicate": false
+  },
+  "operacion": {
+    "id": "academic:BTCUSDT:1795824000000",
+    "symbol": "BTCUSDT",
+    "action": "BUY",
+    "status": "filled",
+    "qty": "0.00042108",
+    "quote": "24.99946490170800",
+    "fee": "0E-14",
+    "pnl": "0"
+  },
+  "efectivo_usdt": "49975.00053509829200",
+  "posiciones": [
+    {
+      "symbol": "BTCUSDT",
+      "qty": "0.00042108",
+      "cost": "24.99946490170800"
+    }
+  ],
+  "reinicio_operativo": "pendiente",
+  "resultado_original_observador": "inconcluso",
+  "nota": "El registro de solicitudes programadas y SQLite acreditan el llenado. El observador terminó inconcluso y no hay evidencia de reinicio para esa misma vela."
+}

@@ -3,6 +3,7 @@ import fcntl
 import hmac
 import json
 import logging
+import os
 import re
 import sqlite3
 import threading
@@ -13,12 +14,16 @@ from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+from academic_model import AcademicModel
+from ollama_proposal import propose
 from config import Config
 from executor import PaperExecutor
 from mexc_client import MexcClient, MexcError
 from sms_alerts import SmsAlerts
 from account_read import credentials, validate_route
+from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
+from urllib.request import Request, urlopen
 from risk import RiskBlocked, buy_size, daily_stop, exit_reason, validate_signal
 
 LOG = logging.getLogger("orbita")
@@ -65,6 +70,34 @@ class Bridge:
         self.stop_reason = ""
         self.paper_valuation = None
         self.sms = None
+
+    def academic_schedule(self):
+        last_day = None
+        while True:
+            time.sleep(10)
+            with self.lock:
+                running = self.executor.setting("academic_schedule") == "running"
+                stopped = self.stopped()
+            now = datetime.now(timezone.utc)
+            if not running or stopped or last_day == now.date() or (now.hour == 0 and now.minute < 2):
+                continue
+            request = Request(f"http://127.0.0.1:{self.config.port}/academic/cycle", method="POST",
+                              headers={"Authorization": "Bearer " + self.config.token,
+                                       "X-Orbita-Academic-Scheduled": "1"})
+            try:
+                with urlopen(request, timeout=60):
+                    last_day = now.date()
+            except HTTPError as error:
+                if error.code == 409:
+                    with self.lock:
+                        if self.executor.setting("academic_schedule") == "running":
+                            last_day = now.date()
+                else:
+                    LOG.warning("Ciclo académico programado no disponible (HTTP %s)", error.code)
+                    time.sleep(50)
+            except (URLError, TimeoutError):
+                LOG.warning("Ciclo académico programado: puente sin respuesta")
+                time.sleep(50)
 
     def stopped(self):
         return bool(self.stop_reason or self.config.kill_file.exists())
@@ -226,6 +259,10 @@ def handler(bridge):
 
         def do_GET(self):
             destino = urlsplit(self.path)
+            if destino.path in ("/academic/forecast", "/academic/proposal"):
+                if not self.authorized():
+                    return self.reply(401, {"error": "Credencial local inválida"})
+                return self.academic(destino.path)
             if destino.path.startswith("/mexc-read/"):
                 if not self.authorized():
                     return self.reply(401, {"error": "Credencial local inválida"})
@@ -250,6 +287,7 @@ def handler(bridge):
             with bridge.lock:
                 result = {"mode": bridge.config.mode, "stopped": bridge.stopped(),
                           "reason": bridge.stop_reason, "pending": len(bridge.executor.pending()),
+                          "academic_schedule": bridge.executor.setting("academic_schedule") or "paused",
                           "positions": {s: {"quantity": str(q), "cost": str(c)}
                                         for s, (q, c) in bridge.executor.positions().items()}}
                 if bridge.config.mode == "paper":
@@ -266,6 +304,61 @@ def handler(bridge):
                     )]
             self.reply(200, result)
 
+        def academic(self, route):
+            directory = os.getenv("ACADEMIC_MODEL_DIR")
+            if not directory:
+                return self.reply(412, {"error": "Falta configurar la exportación del modelo de Colab."})
+            try:
+                model = AcademicModel(directory)
+                rows = MexcClient().candles(model.contract["par"], limit=22)
+                forecast = model.forecast(rows, int(time.time() * 1000),
+                                          include_trace=route != "/academic/cycle")
+            except (OSError, ImportError, RuntimeError, ValueError, TypeError, KeyError, IndexError, MexcError):
+                return self.reply(503, {"error": "Pronóstico académico no disponible. Revisa la exportación, TensorFlow y las velas MEXC."})
+            if route == "/academic/forecast":
+                return self.reply(200, forecast)
+            local_model = os.getenv("OLLAMA_MODEL")
+            if not local_model:
+                return self.reply(412, {"error": "Falta configurar el modelo local de Ollama."})
+            symbol = forecast["symbol"]
+            identifier = f"academic:{symbol}:{forecast['candle_open_ms']}"
+            run = route == "/academic/cycle"
+            scheduled = self.headers.get("X-Orbita-Academic-Scheduled") == "1"
+            with bridge.lock:
+                if run and (bridge.stopped() or bridge.executor.setting("academic_schedule") == "stopped"):
+                    return self.reply(409, {"error": "Bot PAPER detenido."})
+                existing = bridge.executor.db.execute("SELECT action, status FROM signals WHERE id=?", (identifier,)).fetchone() if run else None
+                if existing:
+                    return self.reply(200, {"id": identifier, "action": existing[0], "status": existing[1], "duplicate": True})
+                quantity, _ = bridge.executor.positions().get(symbol, (0, 0))
+            try:
+                proposal = propose(local_model, forecast, quantity > 0)
+            except (OSError, ValueError, TypeError, KeyError):
+                return self.reply(503, {"error": "Ollama no respondió con una propuesta PAPER válida."})
+            result = {"forecast": forecast, "proposal": proposal}
+            if not run:
+                return self.reply(200, result)
+            try:
+                with bridge.lock:
+                    mode = bridge.executor.setting("academic_schedule")
+                    if mode == "stopped" or (scheduled and mode != "running"):
+                        raise RiskBlocked("El ciclo académico está pausado o detenido.")
+                    now = time.time()
+                    if int(now * 1000) // 86400000 * 86400000 != forecast["target_open_ms"]:
+                        raise RiskBlocked("La vela cambió durante la decisión.")
+                    existing = bridge.executor.db.execute("SELECT action, status FROM signals WHERE id=?", (identifier,)).fetchone()
+                    if existing:
+                        return self.reply(200, {"id": identifier, "action": existing[0], "status": existing[1], "duplicate": True})
+                    price = bridge.prices([symbol])[symbol]
+                    action = {"Comprar": "BUY", "Mantener": "HOLD", "Vender": "SELL"}[proposal["action"]]
+                    signal = Signal(identifier, symbol, action, D(0), price, time.time())
+                    status = bridge.submit(signal)
+            except RiskBlocked as error:
+                return self.reply(409, {**result, "id": identifier, "error": str(error)})
+            except (OSError, RuntimeError, ValueError, KeyError, MexcError, sqlite3.Error):
+                return self.reply(503, {"error": "No se pudo completar el ciclo PAPER. Consulta el historial antes de reintentar."})
+            self.reply(200, {**result, "id": identifier, "status": status, "duplicate": False})
+
         def read_json(self):
             size = int(self.headers.get("Content-Length", "0"))
             if not 1 <= size <= 4096:
@@ -274,10 +367,27 @@ def handler(bridge):
             return json.loads(self.rfile.read(size))
 
         def do_POST(self):
-            if self.path not in {"/signals", "/sms/config"}:
+            if self.path not in {"/signals", "/sms/config", "/academic/cycle", "/academic/control"}:
                 return self.reply(404, {"error": "Ruta inválida"})
             if not self.authorized():
                 return self.reply(401, {"error": "Credencial local inválida"})
+            if self.path == "/academic/control":
+                if os.getenv("ORBITA_ACADEMIC_PAPER") != "1":
+                    return self.reply(403, {"error": "Perfil académico requerido."})
+                try:
+                    action = self.read_json()["action"]
+                    mode = {"start": "running", "pause": "paused", "stop": "stopped"}[action]
+                except (OSError, ValueError, TypeError, KeyError):
+                    return self.reply(400, {"error": "Acción de control inválida."})
+                with bridge.lock:
+                    bridge.executor.set_setting("academic_schedule", mode)
+                return self.reply(200, {"academic_schedule": mode})
+            if self.path == "/academic/cycle":
+                if bridge.config.mode != "paper" or os.getenv("ORBITA_ACADEMIC_PAPER") != "1":
+                    return self.reply(403, {"error": "Abre el perfil PAPER académico para ejecutar el ciclo."})
+                return self.academic(self.path)
+            if self.path == "/signals" and os.getenv("ORBITA_ACADEMIC_PAPER") == "1":
+                return self.reply(403, {"error": "El perfil académico procesa señales de la LSTM y Ollama."})
             if self.path == "/sms/config":
                 return self.configure_sms()
             try:
@@ -307,7 +417,9 @@ def handler(bridge):
                 if not isinstance(payload, dict):
                     raise ValueError("Configuración SMS inválida")
                 with bridge.lock:
-                    if payload.get("enabled") is False:
+                    if payload.get("test") is True:
+                        bridge.sms.enqueue_test()
+                    elif payload.get("enabled") is False:
                         bridge.sms.disable()
                     else:
                         bridge.sms.configure(payload)
@@ -339,6 +451,8 @@ def main():
                 LOG.warning("Las alertas SMS no pudieron inicializarse")
         with ThreadingHTTPServer(("127.0.0.1", config.port), handler(bridge)) as server:
             threading.Thread(target=bridge.monitor, daemon=True).start()
+            if os.getenv("ORBITA_ACADEMIC_PAPER") == "1":
+                threading.Thread(target=bridge.academic_schedule, daemon=True).start()
             if bridge.sms is not None:
                 threading.Thread(target=bridge.sms.run, daemon=True).start()
             threading.Thread(target=lambda: asyncio.run(bridge.stream()), daemon=True).start()

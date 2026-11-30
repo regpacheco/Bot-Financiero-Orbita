@@ -23,14 +23,24 @@ struct RedMercadoCompleta: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             panelMercado
+            PanelModeloAcademico()
+            if ProcessInfo.processInfo.environment["ORBITA_ACADEMIC_PAPER"] == "1" {
+                PanelPuentePaper()
+            }
+            HStack(spacing: 8) {
+                metrica("Velas y rasgos", filas.filter { $0.diaria != nil }.count, lavanda)
+                metrica("Pronósticos", filas.filter { $0.pronostico != nil }.count, lavanda)
+                metrica("Comprar / vender", filas.filter { $0.accion == .comprar || $0.accion == .vender }.count, menta)
+                metrica("Mantener", filas.filter { $0.accion == .mantener }.count, .orange)
+            }
             TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reducirMovimiento)) { contexto in
                 Canvas(rendersAsynchronously: true) { grafico, size in
                     dibujarMercado(grafico, size, reducirMovimiento ? nil : contexto.date.timeIntervalSinceReferenceDate)
                 }
             }
-            .frame(height: 320)
+            .frame(height: 480)
             .background(.black, in: RoundedRectangle(cornerRadius: 12))
-            .accessibilityLabel("Red animada de todos los pares de mercado")
+            .accessibilityLabel("Dona 3D. Los datos de MEXC entran desde afuera y se concentran en el anillo de decisiones PAPER.")
             aprendizaje
             Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 8) {
                 GridRow {
@@ -123,59 +133,115 @@ struct RedMercadoCompleta: View {
         }
     }
 
+    private struct Punto3D {
+        let x: Double
+        let y: Double
+        let z: Double
+
+    }
+
+    private static let polvo: [(x: Double, y: Double, z: Double, luz: Double)] = (0..<380).map { i in
+        func muestra(_ semilla: Int) -> Double {
+            let n = sin(Double(i + 1) * 12.9898 + Double(semilla) * 78.233) * 43758.5453
+            return n - floor(n)
+        }
+        let radio = pow(muestra(1), 1.55)
+        let angulo = muestra(2) * 2 * Double.pi
+        return (cos(angulo) * radio, sin(angulo) * radio, (muestra(3) - 0.5) * radio, muestra(4))
+    }
+
     private func dibujarMercado(_ ctx: GraphicsContext, _ size: CGSize, _ fase: Double?) {
+        let tiempo = fase ?? 0
+        let escala = min(size.width * 0.32, size.height * 0.36)
         let centro = CGPoint(x: size.width / 2, y: size.height / 2)
-        let reticula = Path { ruta in
-            for x in stride(from: 0.0, to: size.width, by: 26) {
-                ruta.move(to: CGPoint(x: x, y: 0))
-                ruta.addLine(to: CGPoint(x: x, y: size.height))
-            }
-            for y in stride(from: 0.0, to: size.height, by: 26) {
-                ruta.move(to: CGPoint(x: 0, y: y))
-                ruta.addLine(to: CGPoint(x: size.width, y: y))
-            }
+        let plata = Color(red: 0.80, green: 0.87, blue: 1)
+        let inclinacion = 0.58 + 0.14 * sin(tiempo * 0.35)
+        let acciones: [DecisionMercadoPaper.Accion] = [.comprar, .mantener, .vender]
+        let colores: [Color] = [menta, plata, Color(red: 1, green: 0.64, blue: 0.76)]
+        let vuelta = 2 * Double.pi
+
+        func toro(_ u: Double, _ v: Double, grosor: Double) -> Punto3D {
+            let r = 0.95 + grosor * cos(v)
+            return Punto3D(x: r * cos(u), y: r * sin(u), z: grosor * sin(v))
         }
-        ctx.stroke(reticula, with: .color(lavanda.opacity(0.065)), lineWidth: 0.6)
-        for radio in [27.0, 48.0, 76.0] {
-            let anillo = Path(ellipseIn: CGRect(x: centro.x - radio, y: centro.y - radio,
-                                               width: radio * 2, height: radio * 2))
-            ctx.stroke(anillo, with: .color(lavanda.opacity(0.28)),
-                       style: StrokeStyle(lineWidth: 1, dash: [2, 5]))
+        func proyectar(_ p: Punto3D) -> CGPoint {
+            let profundidad = p.y * cos(inclinacion) + p.z * sin(inclinacion)
+            let factor = escala / (1 - profundidad * 0.16)
+            let vertical = p.y * sin(inclinacion) - p.z * cos(inclinacion)
+            return CGPoint(x: centro.x + factor * (p.x + vertical * 0.16),
+                           y: centro.y + factor * (vertical - p.x * 0.12))
         }
-        let halo = Path(ellipseIn: CGRect(x: centro.x - 85, y: centro.y - 85, width: 170, height: 170))
-        ctx.fill(halo, with: .radialGradient(Gradient(colors: [.purple.opacity(0.44), .clear]),
-                                            center: centro, startRadius: 2, endRadius: 85))
-        for (indice, fila) in filas.enumerated() {
-            let t = Double(indice + 1) / Double(filas.count + 1)
-            let angulo = t * .pi * 5 + (fase ?? 0) * 0.9
-            let origen = CGPoint(x: size.width * 0.06, y: 16 + t * (size.height - 32))
-            let destino = CGPoint(x: size.width * 0.94, y: size.height - origen.y)
-            let amplitud = min(112, size.height * 0.37)
-            let c1 = CGPoint(x: size.width * 0.27, y: centro.y + cos(angulo) * amplitud)
-            let c2 = CGPoint(x: size.width * 0.73, y: centro.y - cos(angulo) * amplitud)
+        func luz(_ punto: CGPoint, radio: Double, color: Color, brillo: Double) {
+            let area = CGRect(x: punto.x - radio, y: punto.y - radio, width: radio * 2, height: radio * 2)
+            ctx.fill(Path(ellipseIn: area), with: .color(color.opacity(brillo)))
+        }
+
+        ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .radialGradient(
+            Gradient(colors: [Color(red: 0.023, green: 0.035, blue: 0.065), .black]),
+            center: centro, startRadius: 0, endRadius: escala * 2.1))
+
+        for (i, fila) in filas.enumerated() where fila.precio != nil || fila.diaria != nil {
+            let angulo = vuelta * Double(i) / Double(max(1, filas.count))
+            let fasePar = Double(i) * 0.61803398875
+            let destino = angulo + 0.48
+            let indice = acciones.firstIndex { $0 == fila.accion }
+            let color = indice.map { colores[$0] } ?? plata
+            let entrada = 1.52 + Double(i % 4) * 0.08
+            func punto(_ t: Double) -> CGPoint {
+                let r = entrada + (1.23 - entrada) * t
+                let a = angulo + (destino - angulo) * t * t
+                return proyectar(Punto3D(x: r * cos(a), y: r * sin(a), z: (1 - t) * sin(fasePar * 7) * 0.47))
+            }
             let camino = Path { p in
-                p.move(to: origen)
-                p.addCurve(to: destino, control1: c1, control2: c2)
+                p.move(to: punto(0))
+                for j in 1...16 { p.addLine(to: punto(Double(j) / 16)) }
             }
-            let activaciones = fila.diaria?.activaciones ?? []
-            let actividad = activaciones.reduce(0) { $0 + abs($1) } / Double(max(1, activaciones.count))
-            let color = menta
-            let brillo = fila.diaria == nil ? 0.10 : min(0.63, 0.16 + actividad * 0.63)
-            ctx.stroke(camino, with: .color(color.opacity(brillo * 0.22)), lineWidth: 4)
-            ctx.stroke(camino, with: .color(color.opacity(brillo)), lineWidth: 0.9)
-            if let fase, fila.diaria != nil {
-                let q = (fase * 0.52 + t * 3).truncatingRemainder(dividingBy: 1)
-                let u = 1 - q
-                let a = u * u * u
-                let b = 3 * u * u * q
-                let c = 3 * u * q * q
-                let d = q * q * q
-                let punto = CGPoint(x: a * origen.x + b * c1.x + c * c2.x + d * destino.x,
-                                    y: a * origen.y + b * c1.y + c * c2.y + d * destino.y)
-                ctx.fill(Path(ellipseIn: CGRect(x: punto.x - 1.6, y: punto.y - 1.6, width: 3.2, height: 3.2)),
-                         with: .color(color))
+            ctx.stroke(camino, with: .color(color.opacity(fila.diaria == nil ? 0.10 : 0.30)), lineWidth: 0.7)
+            luz(punto(0), radio: 1.45, color: plata, brillo: 0.64)
+            let ciclo = tiempo * 0.18 + fasePar
+            let avance = (ciclo - floor(ciclo)) * 2.9
+            if avance < 1 {
+                luz(punto(avance), radio: 3.4, color: color, brillo: 0.23)
+                luz(punto(avance), radio: 1.5, color: .white, brillo: 0.96)
+            } else if indice != nil {
+                let progreso = avance - 1
+                let pulso = proyectar(toro(destino + progreso * 1.7, progreso * (3.4 + 0.6 * sin(fasePar)), grosor: 0.28))
+                luz(pulso, radio: 5, color: color, brillo: 0.22)
+                luz(pulso, radio: 1.75, color: .white, brillo: 0.95)
             }
         }
-        ctx.fill(Path(ellipseIn: CGRect(x: centro.x - 4, y: centro.y - 4, width: 8, height: 8)), with: .color(.white))
+
+        var halo = ctx
+        halo.addFilter(.blur(radius: 10))
+        let anillo = Path { p in
+            for i in 0...96 {
+                let punto = proyectar(toro(vuelta * Double(i) / 96, 0, grosor: 0))
+                if i == 0 { p.move(to: punto) } else { p.addLine(to: punto) }
+            }
+            p.closeSubpath()
+        }
+        halo.stroke(anillo, with: .color(plata.opacity(0.16)), lineWidth: escala * 0.27)
+        for banda in 0..<9 {
+            for (i, grano) in Self.polvo.enumerated() {
+                let u = Double(i) * 2.399963 + Double(banda) * 0.31 + tiempo * (0.13 + Double(banda) * 0.003)
+                let v = Double(banda) * vuelta / 9 + grano.x * 0.9 + sin(u * 3) * 0.19
+                let grosor = 0.22 + 0.14 * grano.luz + grano.z * 0.12
+                let punto = proyectar(toro(u, v, grosor: grosor))
+                let frente = 0.5 + 0.5 * sin(u)
+                let brillo = (0.14 + 0.68 * grano.luz) * (0.38 + frente * 0.62)
+                luz(punto, radio: 0.34 + 1.05 * pow(grano.luz, 4), color: plata, brillo: brillo)
+            }
+        }
+
+        func texto(_ contenido: String, x: Double, y: Double, color: Color) {
+            ctx.draw(Text(contenido).font(.system(size: 11, weight: .semibold, design: .monospaced))
+                .foregroundStyle(color), at: CGPoint(x: x, y: y))
+        }
+        texto("MEXC SPOT → ANILLO PAPER", x: centro.x, y: 22, color: plata)
+        for (i, accion) in acciones.enumerated() {
+            let cuenta = filas.count { $0.accion == accion }
+            texto("\(accion.rawValue) \(cuenta)", x: centro.x + Double(i - 1) * min(size.width / 3, 126),
+                  y: size.height - 22, color: colores[i])
+        }
     }
 }

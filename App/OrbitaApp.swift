@@ -1,3 +1,4 @@
+import UserNotifications
 import SwiftUI
 import Charts
 import UniformTypeIdentifiers
@@ -35,7 +36,7 @@ private let nombreApp = "Órbita"
 @main
 struct OrbitaApp: App {
     var body: some Scene {
-        Window("Órbita", id: "principal") {
+        WindowGroup("Órbita", id: "principal") {
             Panel()
                 .preferredColorScheme(.dark)
         }
@@ -81,7 +82,11 @@ private struct Incidente: Identifiable {
 
 @MainActor
 private struct Panel: View {
-    @State private var seccion: Seccion = ProcessInfo.processInfo.environment["ORBITA_PANEL_PAPER"] == "1" ? .operaciones : .bot
+    @State private var seccion: Seccion = {
+        let entorno = ProcessInfo.processInfo.environment
+        if entorno["ORBITA_BRAIN_ON_LAUNCH"] == "1" { return .cerebro }
+        return entorno["ORBITA_PANEL_PAPER"] == "1" ? .operaciones : .bot
+    }()
     @State private var resultado: Evaluacion?
     @Environment(\.scenePhase) private var faseEscena
     @State private var aprendizajeRapido: AprendizajePorCotizacion?
@@ -339,8 +344,92 @@ private struct Panel: View {
         }
     }
 
+    @AppStorage("orbita.avisos.mac") private var avisosMac = false
+    @AppStorage("orbita.avisos.mac.registro") private var registroAvisosMac = ""
+    @State private var estadoAvisosMac: String?
+
+    private func actualizarPermisoAvisosMac() async {
+        do {
+            let concedido = try await UNUserNotificationCenter.current()
+                .requestAuthorization(options: [.alert, .sound])
+            estadoAvisosMac = concedido ? nil : "Activa las notificaciones de Órbita en Ajustes del Sistema."
+            if !concedido { avisosMac = false }
+        } catch {
+            estadoAvisosMac = "macOS no pudo habilitar los avisos."
+            avisosMac = false
+        }
+    }
+
+    @AppStorage("orbita.avisos.imessage") private var avisosIMessage = false
+    @AppStorage("orbita.avisos.imessage.registro") private var registroIMessage = ""
+    @State private var estadoIMessage: String?
+    @State private var probandoIMessage = false
+
+    private func probarIMessage() async {
+        guard let numero = AvisosMensajes.numeroGuardado else { return }
+        probandoIMessage = true
+        defer { probandoIMessage = false }
+        let enviado = await AvisosMensajes.enviar("Órbita PAPER · Prueba de avisos automáticos.", a: numero)
+        estadoIMessage = enviado ? "Mensaje de prueba enviado. Confirma la recepción en el iPhone."
+            : "Mensajes no aceptó el envío. Revisa la cuenta de iMessage y el permiso en Ajustes del Sistema → Privacidad y seguridad → Automatización."
+    }
+
+    private func avisarPorIMessage(_ decisiones: [DecisionMercadoPaper], dia: String) {
+        guard avisosIMessage, let numero = AvisosMensajes.numeroGuardado else { return }
+        var registro = Set(registroIMessage.split(separator: "|").map(String.init).filter { $0.hasPrefix(dia + ":") })
+        let nuevas = decisiones.filter { registro.insert("\(dia):\($0.par):\($0.accion.rawValue)").inserted }
+        guard !nuevas.isEmpty else { return }
+        registroIMessage = registro.sorted().joined(separator: "|")
+        Task {
+            let texto = nuevas.map { decision in
+                "\(decision.accion.rawValue) \(decision.par). \(decision.motivo)"
+            }.joined(separator: "\n")
+            if await AvisosMensajes.enviar("Órbita PAPER · Señales para revisar en MEXC\n" + texto, a: numero) {
+                estadoIMessage = "Último aviso enviado a Mensajes."
+            } else {
+                avisosIMessage = false
+                estadoIMessage = "Avisos pausados: Mensajes no aceptó el envío. Revisa el permiso de Automatización y usa la prueba."
+            }
+        }
+    }
+
+    private func avisarOportunidades() {
+        guard avisosMac || avisosIMessage else { return }
+        let dia = String(Modelo.inicioDiaUTC().ISO8601Format().prefix(10))
+        let decisiones = decisionesMercadoPaper().filter { $0.accion != .mantener }
+        avisarPorIMessage(decisiones, dia: dia)
+        guard avisosMac else { return }
+        var registro = Set(registroAvisosMac.split(separator: "|").map(String.init).filter { $0.hasPrefix(dia + ":") })
+        var nuevos: [(id: String, titulo: String, mensaje: String)] = []
+        for decision in decisiones {
+            let id = "\(dia):\(decision.par):\(decision.accion.rawValue)"
+            guard registro.insert(id).inserted else { continue }
+            nuevos.append((id, "\(decision.accion.rawValue) · \(decision.par)", decision.motivo))
+        }
+        guard !nuevos.isEmpty else { return }
+        registroAvisosMac = registro.sorted().joined(separator: "|")
+        Task {
+            for aviso in nuevos {
+                let contenido = UNMutableNotificationContent()
+                contenido.title = aviso.titulo
+                contenido.subtitle = "Señal de Órbita PAPER"
+                contenido.body = aviso.mensaje
+                contenido.sound = .default
+                do {
+                    try await UNUserNotificationCenter.current().add(
+                        UNNotificationRequest(identifier: aviso.id, content: contenido, trigger: nil))
+                } catch {
+                    estadoAvisosMac = "macOS no pudo registrar un aviso."
+                    registroAvisosMac = registroAvisosMac.split(separator: "|")
+                        .map(String.init).filter { $0 != aviso.id }.joined(separator: "|")
+                }
+            }
+        }
+    }
+
     @State private var parConsola = "BTCUSDT"
     @State private var velasConsola = false
+    @State private var indicadoresConsola = Set(IndicadorGrafica.allCases)
 
     private var panelBot: some View {
         let estado = cargando ? "Analizando" : (resultado == nil ? "En espera" : "Pronósticos listos")
@@ -456,6 +545,20 @@ private struct Panel: View {
                     }
                     Button("Abrir replay", systemImage: "backward.end") { seccion = .replay }
                     Toggle("Actualizar mercado automáticamente", isOn: $automatico)
+                    Toggle("Avisar oportunidades en esta Mac", isOn: $avisosMac)
+                        .onChange(of: avisosMac) { _, activo in
+                            if activo { Task { await actualizarPermisoAvisosMac() } }
+                        }
+                    if let estadoAvisosMac {
+                        Text(estadoAvisosMac).font(.caption).foregroundStyle(.secondary)
+                    }
+                    if let numero = AvisosMensajes.numeroGuardado {
+                        Toggle("Avisar compras y ventas por iMessage", isOn: $avisosIMessage)
+                        Button("Probar iMessage · •••• \(numero.suffix(4))") {
+                            Task { await probarIMessage() }
+                        }.disabled(probandoIMessage)
+                        if let estadoIMessage { Text(estadoIMessage).font(.caption).foregroundStyle(.secondary) }
+                    }
                     LabeledContent("Estado del bot PAPER", value: estadoPaper)
                     if let mejor = resultado?.senales.first {
                         LabeledContent("Mejor pronóstico / umbral PAPER",
@@ -508,6 +611,7 @@ private struct Panel: View {
             if velas.isEmpty {
                 Text("Historial diario pendiente para este par.").foregroundStyle(.secondary)
             } else {
+                SelectorIndicadoresGrafica(seleccion: $indicadoresConsola)
                 Chart {
                     ForEach(velas, id: \.inicio) { vela in
                     let dia = Date(timeIntervalSince1970: Double(vela.inicio) / 1000)
@@ -517,6 +621,7 @@ private struct Panel: View {
                     BarMark(x: .value("Día", dia), yStart: .value("Cuerpo inferior", min(vela.apertura, vela.cierre)),
                             yEnd: .value("Cuerpo superior", max(vela.apertura, vela.cierre)), width: .fixed(6)).foregroundStyle(color)
                     }
+                    SuperposicionIndicadores(velas: historialVelas[parConsola] ?? [], dias: 30, seleccion: indicadoresConsola)
                     if let posicion {
                         RuleMark(y: .value("Entrada PAPER", posicion.entrada))
                             .foregroundStyle(acento).lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
@@ -527,7 +632,7 @@ private struct Panel: View {
                     }
                 }
                 .chartYScale(domain: .automatic(includesZero: false))
-                .frame(height: 175)
+                .frame(height: 310)
                 .accessibilityLabel("Velas diarias de \(parConsola)")
                 if let posicion {
                     HStack(spacing: 14) {
@@ -994,6 +1099,7 @@ private struct Panel: View {
             if mexc && !automatico && !reutilizar {
                 _ = await actualizarPrecios()
             }
+            avisarOportunidades()
             procesarBotPaper()
         } catch {
             guard !Task.isCancelled else { return }
@@ -1136,7 +1242,10 @@ private struct Panel: View {
             falloCotizaciones = nil
             if automatico, faseEscena == .active { aprenderConCotizaciones(precios, fecha: fecha) }
             registrarObservacion()
-            if !cargando { procesarBotPaper() }
+            if !cargando {
+                avisarOportunidades()
+                procesarBotPaper()
+            }
             return true
         } catch {
             if !Task.isCancelled, fuente == "MEXC Spot",

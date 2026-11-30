@@ -4,7 +4,7 @@ App de macOS para observar MEXC Spot y probar una estrategia de cripto con saldo
 
 ## Versión y avances
 
-Versión de entrega **v1.1.0**. La primera base con evidencia del proyecto está en el commit `c425e73`. Los hitos de esa base se agrupan por capacidad porque el historial anterior a ese commit no está disponible en Git.
+Versión de entrega **v1.2.0** (30 de noviembre de 2026). La primera base con evidencia del proyecto está en el commit `c425e73`. Los hitos de esa base se agrupan por capacidad porque el historial anterior a ese commit no está disponible en Git.
 
 | Hito | Avance |
 | --- | --- |
@@ -14,6 +14,7 @@ Versión de entrega **v1.1.0**. La primera base con evidencia del proyecto está
 | Integración | Puente local HTTP, libro Spot, auditoría SQLite y alertas SMS opcionales |
 | v1.0.0 | Entrega ejecutiva, demo trazada, reserva prospectiva sellada y repositorio Git portable |
 | v1.1.0 | Consola con cotizaciones, velas, volumen y niveles PAPER, Laboratorio con filtros por jornada, y Cerebro con todos los pares y un laboratorio Iris independiente |
+| v1.2.0 | LSTM Keras BTCUSDT integrada al puente académico y visible en Cerebro, 1,015 épocas, tensor y activaciones 20 × 32, Ollama local, ciclo PAPER diario, replay de 20 velas, nueve pruebas de fallo, y DASHUSDT retirado de las listas predeterminadas. |
 
 ## Recorrido de evaluación
 
@@ -27,7 +28,7 @@ Versión de entrega **v1.1.0**. La primera base con evidencia del proyecto está
 
 ## Código y reproducción
 
-El repositorio se puede entregar como bundle Git. Con el archivo de entrega, `git clone Orbita-v1.1.0.bundle Orbita` recupera el historial y `git checkout v1.1.0` selecciona la versión actual de entrega. El bundle excluye las bases locales, configuraciones privadas, tokens y compilaciones.
+El repositorio se puede entregar como bundle Git. Con el archivo de entrega, `git clone Orbita-v1.2.0.bundle Orbita` recupera el historial y `git checkout v1.2.0` selecciona la versión actual de entrega. El bundle excluye las bases locales, configuraciones privadas, tokens y compilaciones.
 
 | Ruta | Contenido |
 | --- | --- |
@@ -93,6 +94,26 @@ El 26 de noviembre de 2026, una ejecución de `pruebas-paper.command --mexc` pro
 
 Cuatro agentes producen votos de retorno: red neuronal, analista lineal, SMA20 y sentimiento por amplitud entre los pares (un proxy de mercado a partir de velas cerradas, sin noticias ni redes). Los pesos se calculan a partir del promedio de retorno neto de entradas en validación, con 20 observaciones neutras de regularización y un piso de 10% por agente. La coordinación se usa en el backtest y en PAPER. La revisión adaptativa sigue evaluando los pronósticos resueltos en una rama experimental separada. El riesgo conserva el veto sobre el resultado. En **Operaciones → Evidencia de la señal** aparecen votaciones, pesos y desempeño de validación. Los agentes no tienen permisos de ejecución ni dependen de texto externo.
 
+## Práctica de Deep Learning para Finanzas
+
+La carpeta [practica/](practica/README.md) incluye el notebook de Colab y 1,700 velas diarias de BTCUSDT verificadas. El capítulo 8 aporta evidencia T4 independiente. El puente académico ya usa la LSTM Keras del capítulo 9 reentrenada localmente con 1,015 épocas. La paridad de inferencia está comprobada y sigue pendiente la evaluación final reservada.
+
+## Perfil académico y evidencia para la entrega
+
+Abre **Órbita para Mac → Abrir Órbita PAPER.command** para iniciar directamente en Cerebro con el perfil académico. Mantén la estructura del proyecto tras descomprimir. El paquete para Apple Silicon incluye la app y el modelo Keras. Para otra Mac instala Python 3.11+, las dependencias del puente y TensorFlow. Ollama con un modelo local es necesario para proponer decisiones, y el pronóstico se puede consultar por separado. La [guía de práctica](practica/README.md) detalla el arranque.
+
+| Cartera | Capital inicial | Límites |
+| --- | ---: | --- |
+| Swift nativa | 10,000 USDT en la configuración base | Presupuesto nominal de 250 USDT, sujeto a sus reglas de riesgo |
+| Puente general | 10,000 USDT | 25 USDT por orden, 100 de exposición y 25 de pérdida diaria como valores predeterminados |
+| Puente académico | 50,000 USDT | 25 USDT por orden, 100 de exposición y 25 de pérdida diaria. Comisión simulada 0% |
+
+- **Datos reales:** el bot y Mercado consultan MEXC Spot. Comprueba que la interfaz muestre la fuente y la última hora de actualización. El [registro de demostración](evidencia/demo-paper-10-min.json) conserva 110 cotizaciones públicas y sus fechas.
+- **Operaciones y PnL:** en el perfil general, abre **Operaciones → Cartera PAPER**. En el académico, la cartera del puente está en **Cerebro → Red de mercado**. El registro de demostración muestra una compra y un cierre con PnL realizado de −0.0704 USDT. El [replay académico](evidencia/replay-agente-20-velas.json) conserva compras y cierres simulados en 20 velas históricas, con +2.02 USDT de PnL realizado para LSTM con Ollama bajo sus supuestos.
+- **Pronóstico verificable:** el contrato BTCUSDT usa 20 retornos diarios cronológicos y escalado por rezago. La validación local registró 3.77% RMSE frente a 2.38% de retorno cero. El puente reproduce el modelo exportado. Esas métricas no acreditan ventaja predictiva.
+- **Pruebas:** [27 pruebas Python aprobadas y nueve escenarios académicos](evidencia/fallos-paper-academico.md). La batería Swift sintética pasó en la auditoría del ZIP. CI remoto, React/TypeScript y la evaluación reservada siguen pendientes.
+- **Cierre observado:** el planificador registró una compra PAPER en el cierre diario real. El reinicio operativo completo para la misma vela sigue pendiente. [Evidencia del cierre](evidencia/cierre-diario-mexc-2026-11-29.json).
+
 ## Prueba prospectiva sellada
 
 El [modelo congelado](evidencia/modelo-paper-congelado.json), su [SHA-256](evidencia/modelo-paper-congelado.json.sha256) y el [manifiesto del código](evidencia/codigo-congelado.sha256) fijan red, escala, analista lineal, calibración, pesos, universo y reglas. Se reservan las velas diarias UTC del 26 de noviembre al 9 de diciembre de 2026. La última cierra el 10 de diciembre a las 00:00 UTC, equivalente al 9 de diciembre a las 18:00 en Ciudad de México. Cuando estén cerradas, ejecuta la evaluación desde la etiqueta **v1.0.0**, que conserva el código sellado. Usa una carpeta independiente para mantener disponible la versión actual:
@@ -114,6 +135,12 @@ La prueba verifica los hashes del modelo y del código, exige la ventana complet
 | Aprendizaje | Red Swish, regresión lineal, referencia cero, tres cortes walk-forward, Brier y reserva sellada | Observar la prueba final. Los datos previos no demuestran superioridad estadística |
 | Decisión con IA | Votos de cuatro roles, pesos ajustados en validación, probabilidad calibrada, acuerdo técnico y veto determinista | Evaluar la estabilidad de pesos con observaciones PAPER futuras |
 | Trading | Long Spot justificado, plan de salida con prioridades, entradas con caducidad en el puente y simulación IOC con precisión y llenados parciales | Cuantificar la diferencia entre snapshots de libro y el backtest diario durante más sesiones |
+
+## Alertas por SMS
+
+En **Operaciones → Cartera PAPER → Seguimiento del puente**, abre **Configurar alertas SMS**. Introduce el número de destino y el remitente de Twilio en formato internacional, el Account SID y el Auth Token. Activa las alertas y vuelve a abrir el panel para usar **Enviar SMS de prueba**. La prueba usa la misma cola de alertas que las compras y ventas del bot. El puente indica si Twilio aceptó el envío. Confirma la recepción en el teléfono.
+
+La configuración se guarda localmente fuera del repositorio. Necesitas un remitente habilitado para SMS y una cuenta que permita mensajes personalizados hacia el país de destino. [Restricciones de cuentas de prueba de Twilio](https://www.twilio.com/docs/usage/trials).
 
 ## Pruebas y demostración
 

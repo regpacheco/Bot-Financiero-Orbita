@@ -1,0 +1,967 @@
+{
+  "modo": "replay",
+  "capital_inicial": 50000,
+  "comision": 0,
+  "deslizamiento_por_lado": 0.0005,
+  "exposicion_por_entrada": 25,
+  "posiciones_abiertas_valoradas_al_cierre": true,
+  "modelo_ollama": "qwen2.5:1.5b",
+  "ciclos_validos": 20,
+  "rechazos": 0,
+  "metricas": {
+    "lstm": {
+      "patrimonio": 50002.57739180886,
+      "rendimiento_neto": 5.154783617711267e-05,
+      "drawdown": 7.338534308787281e-06,
+      "operaciones": 11,
+      "cierres": 5,
+      "win_rate": 0.6,
+      "pnl_realizado": 2.1911430894003985
+    },
+    "ollama": {
+      "patrimonio": 50002.39539741294,
+      "rendimiento_neto": 4.790794825870748e-05,
+      "drawdown": 7.338534308787281e-06,
+      "operaciones": 13,
+      "cierres": 6,
+      "win_rate": 0.5,
+      "pnl_realizado": 2.018594339034003
+    },
+    "pasiva": {
+      "patrimonio": 50005.88816787766,
+      "rendimiento_neto": 0.0001177633575530912,
+      "drawdown": 1.577655443907311e-05,
+      "operaciones": 1,
+      "cierres": 0,
+      "win_rate": null,
+      "pnl_realizado": 0
+    }
+  },
+  "ciclos": [
+    {
+      "fecha_ejecucion": "2026-08-08",
+      "pronostico": {
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1786060800000,
+        "target_open_ms": 1786147200000,
+        "forecast": -0.003634057007730007,
+        "distance_sma20": 0.007320103324471194,
+        "volatility20": 0.013096902814808761,
+        "architecture": "LSTM",
+        "training_epochs": 1015,
+        "training_source": "Capítulo 9 · Regina Pacheco · reentrenado en macOS",
+        "entry_threshold": 0.0005
+      },
+      "apertura": 64917.08,
+      "cierre": 64958.34,
+      "acciones": {
+        "lstm": "Vender",
+        "ollama": "Mantener",
+        "pasiva": "Comprar"
+      },
+      "propuesta": {
+        "action": "Mantener",
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1786060800000,
+        "reason": "No hay posición, no se requiere venta."
+      },
+      "rechazo": null,
+      "latencia_ollama_s": 1.21362466699793,
+      "ejecuciones": {
+        "lstm": null,
+        "ollama": null,
+        "pasiva": {
+          "fecha": "2026-08-08",
+          "accion": "Comprar",
+          "precio": 64949.53854,
+          "pnl": null
+        }
+      },
+      "patrimonio": {
+        "lstm": 50000.0,
+        "ollama": 50000.0,
+        "pasiva": 50000.00338780698
+      }
+    },
+    {
+      "fecha_ejecucion": "2026-08-09",
+      "pronostico": {
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1786147200000,
+        "target_open_ms": 1786233600000,
+        "forecast": -0.004586667753756046,
+        "distance_sma20": 0.00777636622734712,
+        "volatility20": 0.013089308040424108,
+        "architecture": "LSTM",
+        "training_epochs": 1015,
+        "training_source": "Capítulo 9 · Regina Pacheco · reentrenado en macOS",
+        "entry_threshold": 0.0005
+      },
+      "apertura": 64958.34,
+      "cierre": 64900.0,
+      "acciones": {
+        "lstm": "Vender",
+        "ollama": "Mantener",
+        "pasiva": "Mantener"
+      },
+      "propuesta": {
+        "action": "Mantener",
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1786147200000,
+        "reason": "No hay posición y la predicción es negativa, por lo que no se vende."
+      },
+      "rechazo": null,
+      "latencia_ollama_s": 0.43034958300268045,
+      "ejecuciones": {
+        "lstm": null,
+        "ollama": null,
+        "pasiva": null
+      },
+      "patrimonio": {
+        "lstm": 50000.0,
+        "ollama": 50000.0,
+        "pasiva": 49999.98093191225
+      }
+    },
+    {
+      "fecha_ejecucion": "2026-08-10",
+      "pronostico": {
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1786233600000,
+        "target_open_ms": 1786320000000,
+        "forecast": -0.006990984082221985,
+        "distance_sma20": 0.007149754555742627,
+        "volatility20": 0.012954967942803602,
+        "architecture": "LSTM",
+        "training_epochs": 1015,
+        "training_source": "Capítulo 9 · Regina Pacheco · reentrenado en macOS",
+        "entry_threshold": 0.0005
+      },
+      "apertura": 64900.0,
+      "cierre": 63986.13,
+      "acciones": {
+        "lstm": "Vender",
+        "ollama": "Mantener",
+        "pasiva": "Mantener"
+      },
+      "propuesta": {
+        "action": "Mantener",
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1786233600000,
+        "reason": "No hay posición, no se requiere venta."
+      },
+      "rechazo": null,
+      "latencia_ollama_s": 0.37950508300127694,
+      "ejecuciones": {
+        "lstm": null,
+        "ollama": null,
+        "pasiva": null
+      },
+      "patrimonio": {
+        "lstm": 50000.0,
+        "ollama": 50000.0,
+        "pasiva": 49999.62917036762
+      }
+    },
+    {
+      "fecha_ejecucion": "2026-08-11",
+      "pronostico": {
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1786320000000,
+        "target_open_ms": 1786406400000,
+        "forecast": 0.020565001294016838,
+        "distance_sma20": -0.005050803788443359,
+        "volatility20": 0.012400803771100942,
+        "architecture": "LSTM",
+        "training_epochs": 1015,
+        "training_source": "Capítulo 9 · Regina Pacheco · reentrenado en macOS",
+        "entry_threshold": 0.0005
+      },
+      "apertura": 63986.13,
+      "cierre": 63616.01,
+      "acciones": {
+        "lstm": "Comprar",
+        "ollama": "Comprar",
+        "pasiva": "Mantener"
+      },
+      "propuesta": {
+        "action": "Comprar",
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1786320000000,
+        "reason": "Previsiones de ganancias positivas"
+      },
+      "rechazo": null,
+      "latencia_ollama_s": 0.38065258299320703,
+      "ejecuciones": {
+        "lstm": {
+          "fecha": "2026-08-11",
+          "accion": "Comprar",
+          "precio": 64018.12306499999,
+          "pnl": null
+        },
+        "ollama": {
+          "fecha": "2026-08-11",
+          "accion": "Comprar",
+          "precio": 64018.12306499999,
+          "pnl": null
+        },
+        "pasiva": null
+      },
+      "patrimonio": {
+        "lstm": 49999.84296905089,
+        "ollama": 49999.84296905089,
+        "pasiva": 49999.48670592202
+      }
+    },
+    {
+      "fecha_ejecucion": "2026-08-12",
+      "pronostico": {
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1786406400000,
+        "target_open_ms": 1786492800000,
+        "forecast": -0.0011298572644591331,
+        "distance_sma20": -0.008882393162891189,
+        "volatility20": 0.012385523352204601,
+        "architecture": "LSTM",
+        "training_epochs": 1015,
+        "training_source": "Capítulo 9 · Regina Pacheco · reentrenado en macOS",
+        "entry_threshold": 0.0005
+      },
+      "apertura": 63616.01,
+      "cierre": 63486.47,
+      "acciones": {
+        "lstm": "Vender",
+        "ollama": "Vender",
+        "pasiva": "Mantener"
+      },
+      "propuesta": {
+        "action": "Vender",
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1786406400000,
+        "reason": "El precio se desploma y la volatilidad aumenta, indicando una oportunidad de venta."
+      },
+      "rechazo": null,
+      "latencia_ollama_s": 0.4417751250002766,
+      "ejecuciones": {
+        "lstm": {
+          "fecha": "2026-08-12",
+          "accion": "Vender",
+          "precio": 63584.201995,
+          "pnl": -0.169452433633289
+        },
+        "ollama": {
+          "fecha": "2026-08-12",
+          "accion": "Vender",
+          "precio": 63584.201995,
+          "pnl": -0.169452433633289
+        },
+        "pasiva": null
+      },
+      "patrimonio": {
+        "lstm": 49999.830547566366,
+        "ollama": 49999.830547566366,
+        "pasiva": 49999.43684413589
+      }
+    },
+    {
+      "fecha_ejecucion": "2026-08-13",
+      "pronostico": {
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1786492800000,
+        "target_open_ms": 1786579200000,
+        "forecast": -0.011108238250017166,
+        "distance_sma20": -0.009668127951471761,
+        "volatility20": 0.011959841414259672,
+        "architecture": "LSTM",
+        "training_epochs": 1015,
+        "training_source": "Capítulo 9 · Regina Pacheco · reentrenado en macOS",
+        "entry_threshold": 0.0005
+      },
+      "apertura": 63486.47,
+      "cierre": 63473.25,
+      "acciones": {
+        "lstm": "Vender",
+        "ollama": "Mantener",
+        "pasiva": "Mantener"
+      },
+      "propuesta": {
+        "action": "Mantener",
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1786492800000,
+        "reason": "No hay posición y la predicción es negativa, por lo que no se vende."
+      },
+      "rechazo": null,
+      "latencia_ollama_s": 0.4394403330006753,
+      "ejecuciones": {
+        "lstm": null,
+        "ollama": null,
+        "pasiva": null
+      },
+      "patrimonio": {
+        "lstm": 49999.830547566366,
+        "ollama": 49999.830547566366,
+        "pasiva": 49999.4317555701
+      }
+    },
+    {
+      "fecha_ejecucion": "2026-08-14",
+      "pronostico": {
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1786579200000,
+        "target_open_ms": 1786665600000,
+        "forecast": 0.010776093229651451,
+        "distance_sma20": -0.009354534037741336,
+        "volatility20": 0.011546884950678047,
+        "architecture": "LSTM",
+        "training_epochs": 1015,
+        "training_source": "Capítulo 9 · Regina Pacheco · reentrenado en macOS",
+        "entry_threshold": 0.0005
+      },
+      "apertura": 63473.25,
+      "cierre": 63034.88,
+      "acciones": {
+        "lstm": "Comprar",
+        "ollama": "Comprar",
+        "pasiva": "Mantener"
+      },
+      "propuesta": {
+        "action": "Comprar",
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1786579200000,
+        "reason": "Previsiones de ganancias positivas"
+      },
+      "rechazo": null,
+      "latencia_ollama_s": 0.38658412500080885,
+      "ejecuciones": {
+        "lstm": {
+          "fecha": "2026-08-14",
+          "accion": "Comprar",
+          "precio": 63504.986625,
+          "pnl": null
+        },
+        "ollama": {
+          "fecha": "2026-08-14",
+          "accion": "Comprar",
+          "precio": 63504.986625,
+          "pnl": null
+        },
+        "pasiva": null
+      },
+      "patrimonio": {
+        "lstm": 49999.64548075115,
+        "ollama": 49999.64548075115,
+        "pasiva": 49999.26302073
+      }
+    },
+    {
+      "fecha_ejecucion": "2026-08-15",
+      "pronostico": {
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1786665600000,
+        "target_open_ms": 1786752000000,
+        "forecast": -0.006885499693453312,
+        "distance_sma20": -0.015166626866782162,
+        "volatility20": 0.011591940499270842,
+        "architecture": "LSTM",
+        "training_epochs": 1015,
+        "training_source": "Capítulo 9 · Regina Pacheco · reentrenado en macOS",
+        "entry_threshold": 0.0005
+      },
+      "apertura": 63034.88,
+      "cierre": 63091.31,
+      "acciones": {
+        "lstm": "Vender",
+        "ollama": "Vender",
+        "pasiva": "Mantener"
+      },
+      "propuesta": {
+        "action": "Vender",
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1786665600000,
+        "reason": "El precio se desploma y la volatilidad aumenta, indicando una oportunidad de venta."
+      },
+      "rechazo": null,
+      "latencia_ollama_s": 0.44514512499881675,
+      "ejecuciones": {
+        "lstm": {
+          "fecha": "2026-08-15",
+          "accion": "Vender",
+          "precio": 63003.36256,
+          "pnl": -0.19747428180802373
+        },
+        "ollama": {
+          "fecha": "2026-08-15",
+          "accion": "Vender",
+          "precio": 63003.36256,
+          "pnl": -0.19747428180802373
+        },
+        "pasiva": null
+      },
+      "patrimonio": {
+        "lstm": 49999.63307328456,
+        "ollama": 49999.63307328456,
+        "pasiva": 49999.2847414386
+      }
+    },
+    {
+      "fecha_ejecucion": "2026-08-16",
+      "pronostico": {
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1786752000000,
+        "target_open_ms": 1786838400000,
+        "forecast": -0.028032230213284492,
+        "distance_sma20": -0.012509726886349992,
+        "volatility20": 0.010914202830548982,
+        "architecture": "LSTM",
+        "training_epochs": 1015,
+        "training_source": "Capítulo 9 · Regina Pacheco · reentrenado en macOS",
+        "entry_threshold": 0.0005
+      },
+      "apertura": 63091.31,
+      "cierre": 62908.98,
+      "acciones": {
+        "lstm": "Vender",
+        "ollama": "Mantener",
+        "pasiva": "Mantener"
+      },
+      "propuesta": {
+        "action": "Mantener",
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1786752000000,
+        "reason": "No hay posición y la predicción es negativa, por lo que no se vende."
+      },
+      "rechazo": null,
+      "latencia_ollama_s": 0.44295770800090395,
+      "ejecuciones": {
+        "lstm": null,
+        "ollama": null,
+        "pasiva": null
+      },
+      "patrimonio": {
+        "lstm": 49999.63307328456,
+        "ollama": 49999.63307328456,
+        "pasiva": 49999.21456003158
+      }
+    },
+    {
+      "fecha_ejecucion": "2026-08-17",
+      "pronostico": {
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1786838400000,
+        "target_open_ms": 1786924800000,
+        "forecast": 0.0025564017705619335,
+        "distance_sma20": -0.01470567402237366,
+        "volatility20": 0.009464633198323705,
+        "architecture": "LSTM",
+        "training_epochs": 1015,
+        "training_source": "Capítulo 9 · Regina Pacheco · reentrenado en macOS",
+        "entry_threshold": 0.0005
+      },
+      "apertura": 62908.98,
+      "cierre": 64526.76,
+      "acciones": {
+        "lstm": "Comprar",
+        "ollama": "Comprar",
+        "pasiva": "Mantener"
+      },
+      "propuesta": {
+        "action": "Comprar",
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1786838400000,
+        "reason": "Volatilidad baja y posible aumento en precio"
+      },
+      "rechazo": null,
+      "latencia_ollama_s": 0.38409120900178095,
+      "ejecuciones": {
+        "lstm": {
+          "fecha": "2026-08-17",
+          "accion": "Comprar",
+          "precio": 62940.43449,
+          "pnl": null
+        },
+        "ollama": {
+          "fecha": "2026-08-17",
+          "accion": "Comprar",
+          "precio": 62940.43449,
+          "pnl": null
+        },
+        "pasiva": null
+      },
+      "patrimonio": {
+        "lstm": 50000.26316327474,
+        "ollama": 50000.26316327474,
+        "pasiva": 49999.837266534334
+      }
+    },
+    {
+      "fecha_ejecucion": "2026-08-18",
+      "pronostico": {
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1786924800000,
+        "target_open_ms": 1787011200000,
+        "forecast": -0.0008873129263520241,
+        "distance_sma20": 0.010159825077183049,
+        "volatility20": 0.011142369537239164,
+        "architecture": "LSTM",
+        "training_epochs": 1015,
+        "training_source": "Capítulo 9 · Regina Pacheco · reentrenado en macOS",
+        "entry_threshold": 0.0005
+      },
+      "apertura": 64526.76,
+      "cierre": 64728.65,
+      "acciones": {
+        "lstm": "Vender",
+        "ollama": "Vender",
+        "pasiva": "Mantener"
+      },
+      "propuesta": {
+        "action": "Vender",
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1786924800000,
+        "reason": "El precio se prevé en una caída del 0.0008873129263520241% en la próxima hora, y la volatilidad es alta (0.011142369537239164%)."
+      },
+      "rechazo": null,
+      "latencia_ollama_s": 0.6857168749993434,
+      "ejecuciones": {
+        "lstm": {
+          "fecha": "2026-08-18",
+          "accion": "Vender",
+          "precio": 64494.496620000005,
+          "pnl": 0.6172749451892159
+        },
+        "ollama": {
+          "fecha": "2026-08-18",
+          "accion": "Vender",
+          "precio": 64494.496620000005,
+          "pnl": 0.6172749451892159
+        },
+        "pasiva": null
+      },
+      "patrimonio": {
+        "lstm": 50000.25034822975,
+        "ollama": 50000.25034822975,
+        "pasiva": 49999.914976863205
+      }
+    },
+    {
+      "fecha_ejecucion": "2026-08-19",
+      "pronostico": {
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1787011200000,
+        "target_open_ms": 1787097600000,
+        "forecast": 0.017425570636987686,
+        "distance_sma20": 0.012727946475719065,
+        "volatility20": 0.011157552114082364,
+        "architecture": "LSTM",
+        "training_epochs": 1015,
+        "training_source": "Capítulo 9 · Regina Pacheco · reentrenado en macOS",
+        "entry_threshold": 0.0005
+      },
+      "apertura": 64728.65,
+      "cierre": 69328.45,
+      "acciones": {
+        "lstm": "Comprar",
+        "ollama": "Comprar",
+        "pasiva": "Mantener"
+      },
+      "propuesta": {
+        "action": "Comprar",
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1787011200000,
+        "reason": "Previsiones de ganancias y tendencia alcista"
+      },
+      "rechazo": null,
+      "latencia_ollama_s": 0.3824971659996663,
+      "ejecuciones": {
+        "lstm": {
+          "fecha": "2026-08-19",
+          "accion": "Comprar",
+          "precio": 64761.014325,
+          "pnl": null
+        },
+        "ollama": {
+          "fecha": "2026-08-19",
+          "accion": "Comprar",
+          "precio": 64761.014325,
+          "pnl": null
+        },
+        "pasiva": null
+      },
+      "patrimonio": {
+        "lstm": 50002.013536979415,
+        "ollama": 50002.013536979415,
+        "pasiva": 50001.68550522391
+      }
+    },
+    {
+      "fecha_ejecucion": "2026-08-20",
+      "pronostico": {
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1787097600000,
+        "target_open_ms": 1787184000000,
+        "forecast": -0.014941098168492317,
+        "distance_sma20": 0.08084527700822308,
+        "volatility20": 0.019213739795903923,
+        "architecture": "LSTM",
+        "training_epochs": 1015,
+        "training_source": "Capítulo 9 · Regina Pacheco · reentrenado en macOS",
+        "entry_threshold": 0.0005
+      },
+      "apertura": 69328.45,
+      "cierre": 73007.17,
+      "acciones": {
+        "lstm": "Vender",
+        "ollama": "Vender",
+        "pasiva": "Mantener"
+      },
+      "propuesta": {
+        "action": "Vender",
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1787097600000,
+        "reason": "El precio se prevé en una caída del 1.49% y la volatilidad es alta, indicando una oportunidad de venta."
+      },
+      "rechazo": null,
+      "latencia_ollama_s": 0.48712199999863515,
+      "ejecuciones": {
+        "lstm": {
+          "fecha": "2026-08-20",
+          "accion": "Vender",
+          "precio": 69293.785775,
+          "pnl": 1.749807155294274
+        },
+        "ollama": {
+          "fecha": "2026-08-20",
+          "accion": "Vender",
+          "precio": 69293.785775,
+          "pnl": 1.749807155294274
+        },
+        "pasiva": null
+      },
+      "patrimonio": {
+        "lstm": 50002.00015538504,
+        "ollama": 50002.00015538504,
+        "pasiva": 50003.10149680857
+      }
+    },
+    {
+      "fecha_ejecucion": "2026-08-21",
+      "pronostico": {
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1787184000000,
+        "target_open_ms": 1787270400000,
+        "forecast": -0.06825531274080276,
+        "distance_sma20": 0.12929090040944136,
+        "volatility20": 0.020593454496438887,
+        "architecture": "LSTM",
+        "training_epochs": 1015,
+        "training_source": "Capítulo 9 · Regina Pacheco · reentrenado en macOS",
+        "entry_threshold": 0.0005
+      },
+      "apertura": 73007.17,
+      "cierre": 78323.08,
+      "acciones": {
+        "lstm": "Vender",
+        "ollama": "Mantener",
+        "pasiva": "Mantener"
+      },
+      "propuesta": {
+        "action": "Mantener",
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1787184000000,
+        "reason": "No hay posición y la predicción es negativa, por lo que no se vende."
+      },
+      "rechazo": null,
+      "latencia_ollama_s": 0.42801754199899733,
+      "ejecuciones": {
+        "lstm": null,
+        "ollama": null,
+        "pasiva": null
+      },
+      "patrimonio": {
+        "lstm": 50002.00015538504,
+        "ollama": 50002.00015538504,
+        "pasiva": 50005.14766608071
+      }
+    },
+    {
+      "fecha_ejecucion": "2026-08-22",
+      "pronostico": {
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1787270400000,
+        "target_open_ms": 1787356800000,
+        "forecast": -0.0668962299823761,
+        "distance_sma20": 0.19716849603184516,
+        "volatility20": 0.025080174571601343,
+        "architecture": "LSTM",
+        "training_epochs": 1015,
+        "training_source": "Capítulo 9 · Regina Pacheco · reentrenado en macOS",
+        "entry_threshold": 0.0005
+      },
+      "apertura": 78323.08,
+      "cierre": 77071.79,
+      "acciones": {
+        "lstm": "Vender",
+        "ollama": "Mantener",
+        "pasiva": "Mantener"
+      },
+      "propuesta": {
+        "action": "Mantener",
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1787270400000,
+        "reason": "No hay posición y la predicción es positiva, por lo que no se vende."
+      },
+      "rechazo": null,
+      "latencia_ollama_s": 0.4590994590034825,
+      "ejecuciones": {
+        "lstm": null,
+        "ollama": null,
+        "pasiva": null
+      },
+      "patrimonio": {
+        "lstm": 50002.00015538504,
+        "ollama": 50002.00015538504,
+        "pasiva": 50004.66602678499
+      }
+    },
+    {
+      "fecha_ejecucion": "2026-08-23",
+      "pronostico": {
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1787356800000,
+        "target_open_ms": 1787443200000,
+        "forecast": 0.0007374631240963936,
+        "distance_sma20": 0.16600289858532347,
+        "volatility20": 0.025813925081170842,
+        "architecture": "LSTM",
+        "training_epochs": 1015,
+        "training_source": "Capítulo 9 · Regina Pacheco · reentrenado en macOS",
+        "entry_threshold": 0.0005
+      },
+      "apertura": 77071.79,
+      "cierre": 77738.28,
+      "acciones": {
+        "lstm": "Comprar",
+        "ollama": "Comprar",
+        "pasiva": "Mantener"
+      },
+      "propuesta": {
+        "action": "Comprar",
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1787356800000,
+        "reason": "Volatilidad alta y posible aumento en precio"
+      },
+      "rechazo": null,
+      "latencia_ollama_s": 0.383946082998591,
+      "ejecuciones": {
+        "lstm": {
+          "fecha": "2026-08-23",
+          "accion": "Comprar",
+          "precio": 77110.32589499999,
+          "pnl": null
+        },
+        "ollama": {
+          "fecha": "2026-08-23",
+          "accion": "Comprar",
+          "precio": 77110.32589499999,
+          "pnl": null
+        },
+        "pasiva": null
+      },
+      "patrimonio": {
+        "lstm": 50002.203744884144,
+        "ollama": 50002.203744884144,
+        "pasiva": 50004.922568253554
+      }
+    },
+    {
+      "fecha_ejecucion": "2026-08-24",
+      "pronostico": {
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1787443200000,
+        "target_open_ms": 1787529600000,
+        "forecast": -0.028682557865977287,
+        "distance_sma20": 0.16357413878753024,
+        "volatility20": 0.025696833212912756,
+        "architecture": "LSTM",
+        "training_epochs": 1015,
+        "training_source": "Capítulo 9 · Regina Pacheco · reentrenado en macOS",
+        "entry_threshold": 0.0005
+      },
+      "apertura": 77738.28,
+      "cierre": 78986.45,
+      "acciones": {
+        "lstm": "Vender",
+        "ollama": "Vender",
+        "pasiva": "Mantener"
+      },
+      "propuesta": {
+        "action": "Vender",
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1787443200000,
+        "reason": "El precio se prevé en una caída del 2.87% en la próxima hora, y la volatilidad es alta."
+      },
+      "rechazo": null,
+      "latencia_ollama_s": 0.4737552090009558,
+      "ejecuciones": {
+        "lstm": {
+          "fecha": "2026-08-24",
+          "accion": "Vender",
+          "precio": 77699.41086,
+          "pnl": 0.19098770435822132
+        },
+        "ollama": {
+          "fecha": "2026-08-24",
+          "accion": "Vender",
+          "precio": 77699.41086,
+          "pnl": 0.19098770435822132
+        },
+        "pasiva": null
+      },
+      "patrimonio": {
+        "lstm": 50002.191143089396,
+        "ollama": 50002.191143089396,
+        "pasiva": 50005.40300661696
+      }
+    },
+    {
+      "fecha_ejecucion": "2026-08-25",
+      "pronostico": {
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1787529600000,
+        "target_open_ms": 1787616000000,
+        "forecast": 0.01860107108950615,
+        "distance_sma20": 0.16924150304660768,
+        "volatility20": 0.02572525814287015,
+        "architecture": "LSTM",
+        "training_epochs": 1015,
+        "training_source": "Capítulo 9 · Regina Pacheco · reentrenado en macOS",
+        "entry_threshold": 0.0005
+      },
+      "apertura": 78986.45,
+      "cierre": 78519.77,
+      "acciones": {
+        "lstm": "Comprar",
+        "ollama": "Comprar",
+        "pasiva": "Mantener"
+      },
+      "propuesta": {
+        "action": "Comprar",
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1787529600000,
+        "reason": "Previsiones de ganancias y tendencia alcista"
+      },
+      "rechazo": null,
+      "latencia_ollama_s": 0.38467570899956627,
+      "ejecuciones": {
+        "lstm": {
+          "fecha": "2026-08-25",
+          "accion": "Comprar",
+          "precio": 79025.943225,
+          "pnl": null
+        },
+        "ollama": {
+          "fecha": "2026-08-25",
+          "accion": "Comprar",
+          "precio": 79025.943225,
+          "pnl": null
+        },
+        "pasiva": null
+      },
+      "patrimonio": {
+        "lstm": 50002.031014274624,
+        "ollama": 50002.031014274624,
+        "pasiva": 50005.22337485571
+      }
+    },
+    {
+      "fecha_ejecucion": "2026-08-26",
+      "pronostico": {
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1787616000000,
+        "target_open_ms": 1787702400000,
+        "forecast": 0.0534825325012207,
+        "distance_sma20": 0.15052995085719356,
+        "volatility20": 0.025993165105992738,
+        "architecture": "LSTM",
+        "training_epochs": 1015,
+        "training_source": "Capítulo 9 · Regina Pacheco · reentrenado en macOS",
+        "entry_threshold": 0.0005
+      },
+      "apertura": 78519.77,
+      "cierre": 79015.85,
+      "acciones": {
+        "lstm": "Comprar",
+        "ollama": "Vender",
+        "pasiva": "Mantener"
+      },
+      "propuesta": {
+        "action": "Vender",
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1787616000000,
+        "reason": "El precio se encuentra por debajo del precio de apertura y la volatilidad está en niveles bajos, indicando una oportunidad de venta."
+      },
+      "rechazo": null,
+      "latencia_ollama_s": 0.505558207994909,
+      "ejecuciones": {
+        "lstm": null,
+        "ollama": {
+          "fecha": "2026-08-26",
+          "accion": "Vender",
+          "precio": 78480.51011500001,
+          "pnl": -0.1725487503663956
+        },
+        "pasiva": null
+      },
+      "patrimonio": {
+        "lstm": 50002.187950079424,
+        "ollama": 50002.01859433903,
+        "pasiva": 50005.41432309459
+      }
+    },
+    {
+      "fecha_ejecucion": "2026-08-27",
+      "pronostico": {
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1787702400000,
+        "target_open_ms": 1787788800000,
+        "forecast": 0.03611721843481064,
+        "distance_sma20": 0.14547374575308392,
+        "volatility20": 0.025766875438831292,
+        "architecture": "LSTM",
+        "training_epochs": 1015,
+        "training_source": "Capítulo 9 · Regina Pacheco · reentrenado en macOS",
+        "entry_threshold": 0.0005
+      },
+      "apertura": 79015.85,
+      "cierre": 80246.89,
+      "acciones": {
+        "lstm": "Comprar",
+        "ollama": "Comprar",
+        "pasiva": "Mantener"
+      },
+      "propuesta": {
+        "action": "Comprar",
+        "symbol": "BTCUSDT",
+        "candle_open_ms": 1787702400000,
+        "reason": "Previsiones de ganancias y tendencia alcista"
+      },
+      "rechazo": null,
+      "latencia_ollama_s": 0.409210333993542,
+      "ejecuciones": {
+        "lstm": null,
+        "ollama": {
+          "fecha": "2026-08-27",
+          "accion": "Comprar",
+          "precio": 79055.357925,
+          "pnl": null
+        },
+        "pasiva": null
+      },
+      "patrimonio": {
+        "lstm": 50002.57739180886,
+        "ollama": 50002.39539741294,
+        "pasiva": 50005.88816787766
+      }
+    }
+  ]
+}

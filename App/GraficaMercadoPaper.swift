@@ -10,6 +10,7 @@ struct GraficaMercadoPaper: View {
     let fuente: String
     let color: Color
     @State private var dias = 30
+    @State private var indicadores = Set(IndicadorGrafica.allCases)
     @State private var mostrarVelas = true
     @State private var fechaSeleccionada: Date?
 
@@ -62,6 +63,7 @@ struct GraficaMercadoPaper: View {
                 Text("Todavía no hay velas diarias para este par.").foregroundStyle(.secondary)
             } else {
                 Toggle("Velas OHLC", isOn: $mostrarVelas).toggleStyle(.switch)
+                SelectorIndicadoresGrafica(seleccion: $indicadores)
                 Chart {
                     ForEach(seleccion, id: \.inicio) { vela in
                         if mostrarVelas, let maximo = vela.maximo, let minimo = vela.minimo {
@@ -77,6 +79,7 @@ struct GraficaMercadoPaper: View {
                                 .foregroundStyle(color)
                         }
                     }
+                    SuperposicionIndicadores(velas: velas, dias: dias, seleccion: indicadores, alCierre: true)
                     ForEach(ordenes) { marca in
                         PointMark(x: .value("Fecha", marca.fecha), y: .value("Precio PAPER", marca.precio))
                             .foregroundStyle(marca.compra ? Color.green : Color.orange)
@@ -91,8 +94,8 @@ struct GraficaMercadoPaper: View {
                 }
                 .chartYScale(domain: .automatic(includesZero: false))
                 .chartXSelection(value: $fechaSeleccionada)
-                .frame(height: 205)
-                .accessibilityLabel("Gráfica de precios diarios de \(par)")
+                .frame(height: 330)
+                .accessibilityLabel("Gráfica de precios diarios e indicadores de \(par)")
                 if cartera != nil {
                     HStack(spacing: 14) {
                         Label("Compra PAPER", systemImage: "circle.fill").foregroundStyle(.green)

@@ -25,6 +25,7 @@ class Config:
     take_profit: Decimal = Decimal("0")
     max_age: int = 30
     use_book: bool = False
+    fee_override: bool = False
 
     @classmethod
     def from_env(cls):
@@ -46,6 +47,7 @@ class Config:
         if libro not in {"0", "1"}:
             raise ValueError("PAPER_USE_BOOK debe ser 0 o 1")
         values["use_book"] = libro == "1"
+        values["fee_override"] = os.getenv("PAPER_FEE_OVERRIDE") == "1"
         for name in ("initial_cash", "max_order", "max_exposure", "daily_loss", "fee_bps",
                      "slippage_bps", "stop_loss", "take_profit"):
             default = getattr(cls, name)

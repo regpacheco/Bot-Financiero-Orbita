@@ -6,7 +6,7 @@ import FoundationNetworking
 enum Mercado {
     static let pares = """
     BTC ETH SOL XRP BNB DOGE ADA TRX AVAX LINK DOT BCH LTC NEAR UNI ATOM
-    ETC XLM HBAR DASH QNT FET TIA ARB OP AAVE LDO ALGO VET PEPE SHIB BONK
+    ETC XLM HBAR QNT FET TIA ARB OP AAVE LDO ALGO VET PEPE SHIB BONK
     INJ GRT IMX SAND MANA CRV COMP ZEC
     """.split(whereSeparator: \.isWhitespace).map { String($0) + "USDT" }
 

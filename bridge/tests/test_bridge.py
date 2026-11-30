@@ -149,6 +149,24 @@ class PaperTests(unittest.TestCase):
         self.assertEqual(sms.status(), {"enabled": False, "last": "canceled"})
         self.assertEqual(len(sent), 1)
 
+    def test_sms_test_uses_queue_without_creating_an_order(self):
+        from sms_alerts import SmsAlerts
+        sent = []
+        settings = Path(self.folder.name) / "sms.json"
+        sms = SmsAlerts(self.bridge, path=settings, sender=lambda config, body: sent.append(body))
+        with self.assertRaises(ValueError):
+            sms.enqueue_test()
+        sms.configure(dict(account_sid="AC" + "1" * 32, auth_token="2" * 32,
+                           sender="+15555550100", recipient="+525555550100"))
+        sms.enqueue_test()
+        with self.assertRaises(ValueError):
+            sms.enqueue_test()
+        sms.deliver_one()
+        self.assertEqual(len(sent), 1)
+        self.assertIn("prueba de alertas SMS", sent[0])
+        self.assertEqual(sms.status()["last"], "accepted")
+        self.assertEqual(sms.db.execute("SELECT COUNT(*) FROM signals").fetchone()[0], 0)
+
     def test_sms_does_not_resend_an_uncertain_delivery(self):
         from sms_alerts import SmsAlerts
         sent = []

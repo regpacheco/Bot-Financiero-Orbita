@@ -183,7 +183,8 @@ class PaperExecutor(Executor):
     def execute_book(self, identifier, symbol, side, size, price):
         rules = self.client.rules(symbol)
         book = self.client.depth(symbol)
-        order = simulate(book, rules, side, size, price, self.config.slippage_bps)
+        fee = self.config.fee_bps / D(10000) if self.config.fee_override else None
+        order = simulate(book, rules, side, size, price, self.config.slippage_bps, fee_override=fee)
         difference = (order.average_price / price - 1) * (1 if side == "BUY" else -1) * 10000
         detail = (f"Libro PAPER: spread {order.spread_bps:.2f} pb; diferencia contra referencia {difference:.2f} pb. "
                   + ("Remanente cancelado (IOC)." if order.partial else "Llenado completo."))

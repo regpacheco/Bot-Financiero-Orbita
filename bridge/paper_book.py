@@ -17,14 +17,14 @@ class BookFill:
     spread_bps: Decimal
 
 
-def simulate(book, rules, side, size, reference, slippage_bps):
+def simulate(book, rules, side, size, reference, slippage_bps, fee_override=None):
     if str(rules.get("status", "")) != "1" or rules.get("quoteAsset") != "USDT":
         raise RiskBlocked("Par suspendido o incompatible con PAPER")
     precision = int(rules["baseAssetPrecision"])
     if not 0 <= precision <= 18:
         raise RiskBlocked("Precisión de volumen no válida")
     step = D(1).scaleb(-precision)
-    fee_rate = D(str(rules["takerCommission"]))
+    fee_rate = D(str(rules["takerCommission"])) if fee_override is None else fee_override
     if not 0 <= fee_rate < 1:
         raise RiskBlocked("Comisión taker pública no válida")
     bids = [(D(p), D(q)) for p, q in book["bids"] if D(p) > 0 and D(q) > 0]

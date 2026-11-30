@@ -24,10 +24,12 @@ struct AlertasSMSPaper: View {
     @State private var sid = ""
     @State private var tokenTwilio = ""
     @State private var error: String?
+    @State private var mensaje: String?
     @State private var guardando = false
 
     private struct Configuracion: Encodable {
         let enabled: Bool
+        var test: Bool? = nil
         let account_sid: String?
         let auth_token: String?
         let sender: String?
@@ -51,8 +53,10 @@ struct AlertasSMSPaper: View {
             }.textFieldStyle(.roundedBorder)
             Link("Abrir consola de Twilio", destination: URL(string: "https://console.twilio.com/")!)
             if let error { Text(error).font(.caption).foregroundStyle(.orange) }
+            if let mensaje { Text(mensaje).font(.caption).foregroundStyle(.secondary) }
             HStack {
                 if activas {
+                    Button("Enviar SMS de prueba") { Task { await guardar(activar: true, prueba: true) } }
                     Button("Desactivar alertas") { Task { await guardar(activar: false) } }
                 }
                 Spacer()
@@ -66,7 +70,7 @@ struct AlertasSMSPaper: View {
         .frame(width: 530)
     }
 
-    private func guardar(activar: Bool) async {
+    private func guardar(activar: Bool, prueba: Bool = false) async {
         let entorno = ProcessInfo.processInfo.environment
         guard let token = entorno["BRIDGE_TOKEN"],
               let puerto = Int(entorno["BRIDGE_PORT"] ?? "8765"), (1...65535).contains(puerto),
@@ -74,11 +78,15 @@ struct AlertasSMSPaper: View {
             error = "Abre Órbita con Abrir Órbita PAPER.command."
             return
         }
+        error = nil
+        mensaje = nil
         guardando = true
         defer { guardando = false }
-        let datos = Configuracion(enabled: activar, account_sid: activar ? sid : nil,
-                                  auth_token: activar ? tokenTwilio : nil,
-                                  sender: activar ? remitente : nil, recipient: activar ? destino : nil)
+        let datos = Configuracion(enabled: activar, test: prueba ? true : nil,
+                                  account_sid: activar && !prueba ? sid : nil,
+                                  auth_token: activar && !prueba ? tokenTwilio : nil,
+                                  sender: activar && !prueba ? remitente : nil,
+                                  recipient: activar && !prueba ? destino : nil)
         do {
             var solicitud = URLRequest(url: url, timeoutInterval: 6)
             solicitud.httpMethod = "POST"
@@ -91,8 +99,12 @@ struct AlertasSMSPaper: View {
                     ?? "El puente no pudo guardar la configuración de SMS."
                 return
             }
-            tokenTwilio = ""
-            cerrar()
+            if prueba {
+                mensaje = "SMS de prueba en cola. Consulta el estado en Seguimiento del puente."
+            } else {
+                tokenTwilio = ""
+                cerrar()
+            }
         } catch {
             self.error = "No se pudo comunicar con el puente PAPER."
         }
