@@ -1,6 +1,6 @@
 # Órbita PAPER
 
-App de macOS para observar MEXC Spot y probar una estrategia de cripto con saldo virtual. El cliente de MEXC del proyecto solo consulta datos. El puente rechaza cualquier modo de ejecución distinto de PAPER.
+App de macOS para observar MEXC Spot y probar una estrategia de cripto con saldo virtual. El cliente de MEXC del proyecto solo consulta datos. 
 
 ## Versión y avances
 
@@ -33,7 +33,6 @@ Regenera el artefacto con `bridge/.venv/bin/python practica/entrenar_red_densa.p
 4. **Seguimiento del puente** muestra la cartera virtual de Python. Su efectivo e historial son independientes de la cartera Swift.
 5. En el [registro de la demo](evidencia/demo-paper-10-min.json), la compra de BTCUSDT fue de **24.9750 USDT** antes de comisión y la venta de **24.9546 USDT**. Las comisiones sumaron **0.0499 USDT**, el **PnL realizado fue −0.0704 USDT** y el saldo final **9,999.9296 USDT**, con cero posiciones. Son resultados simulados con señales de prueba y cotizaciones públicas.
 
-[Presentación ejecutiva](https://chatgpt.com/space/page_7fa86603b9d48191bfd03d4ab6133fde)
 
 ## Código y reproducción
 
@@ -149,7 +148,7 @@ La prueba verifica los hashes del modelo y del código, exige la ventana complet
 
 En **Operaciones → Cartera PAPER → Seguimiento del puente**, abre **Configurar alertas SMS**. Introduce el número de destino y el remitente de Twilio en formato internacional, el Account SID y el Auth Token. Activa las alertas y vuelve a abrir el panel para usar **Enviar SMS de prueba**. La prueba usa la misma cola de alertas que las compras y ventas del bot. El puente indica si Twilio aceptó el envío. Confirma la recepción en el teléfono.
 
-La configuración se guarda localmente fuera del repositorio. Necesitas un remitente habilitado para SMS y una cuenta que permita mensajes personalizados hacia el país de destino. [Restricciones de cuentas de prueba de Twilio](https://www.twilio.com/docs/usage/trials).
+La configuración se guarda localmente fuera del repositorio. Necesitas un remitente habilitado para SMS y una cuenta que permita mensajes personalizados hacia el país de destino. 
 
 ## Pruebas y demostración
 
